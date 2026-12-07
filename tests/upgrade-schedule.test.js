@@ -1,0 +1,10 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {parseSchedule,buildScheduleSeries}=require('../backend/lib/schedule');
+const start='2027-01-31T10:00',end='2027-01-31T12:00',now=Date.parse('2026-12-07T00:00:00Z');
+const build=(repeat,n)=>buildScheduleSeries(start,end,repeat,n,now);
+test('interpreta hora de Lima sin depender de zona del servidor',()=>assert.deepEqual(parseSchedule(build('none',1)[0]),{start:'2027-01-31T15:00:00.000Z',end:'2027-01-31T17:00:00.000Z'}));
+test('repetición semanal',()=>assert.equal(parseSchedule(build('weekly',3)[2]).start,'2027-02-14T15:00:00.000Z'));
+test('repetición cada 15 días',()=>assert.equal(parseSchedule(build('fortnightly',2)[1]).start,'2027-02-15T15:00:00.000Z'));
+test('mensual conserva el día o ajusta al último del mes',()=>{const dates=build('monthly',3).map(x=>parseSchedule(x).start);assert.deepEqual(dates,['2027-01-31T15:00:00.000Z','2027-02-28T15:00:00.000Z','2027-03-31T15:00:00.000Z']);});
+test('horarios anteriores no se reinterpretan',()=>assert.equal(parseSchedule('11:30 AM - 1:00 PM'),null));
+test('rechaza fechas imposibles, fin anterior, expiradas, recurrencia inválida y más de 12',()=>{for(const params of [['2027-02-30T10:00','2027-03-03T11:00','none',1,now],[end,start,'none',1,now],[start,end,'none',1,Date.parse('2027-02-01')],[start,end,'bad',2,now],[start,end,'weekly',13,now]])assert.throws(()=>buildScheduleSeries(...params));});
+test('cada ocurrencia cabe en el VARCHAR horario',()=>assert.ok(build('weekly',12).every(s=>s.length<=80)));

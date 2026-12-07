@@ -170,7 +170,7 @@ const diasRestantes = item.expiresAt
                     <span class="text-[10px] text-slate-200">Imagen difuminada por privacidad</span>
                 </div>` : ''}
                 <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                    ${statusBadge}
+                    ${statusBadge}${item.moderationStatus && item.moderationStatus !== 'aprobado' ? `<span class="uc-pill">${escapeHtml(item.moderationStatus)}</span>` : ''}
                     ${resolvedBadge}
                 </div>
                 <div onclick="event.stopPropagation()" class="absolute top-3 right-3 flex gap-1">
@@ -295,6 +295,11 @@ function normalizeLfText(value) {
         .toLowerCase()
         .trim();
 }
+function setLfStatus(status) {
+    document.getElementById('lfStatusFilter').value=status;
+    document.querySelectorAll('[data-lf-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lfTab===status)));
+    filterLostFound();
+}
 function filterLostFound() {
     const query = normalizeLfText(
     document.getElementById('lfSearch').value
@@ -315,7 +320,8 @@ function filterLostFound() {
     normalizeLfText(value).includes(query)
 );
         const matchesStatus = status === 'ALL' || item.status === status;
-        const matchesResolution = resolution === 'ALL' || item.resolutionStatus === resolution;
+        const pending = item.moderationStatus && item.moderationStatus !== 'aprobado';
+        const matchesResolution = resolution === 'MINE_PENDING' ? item.mine && pending : !pending && (resolution === 'ALL' || item.resolutionStatus === resolution);
         const matchesCampus = campus === 'ALL' || item.campus === campus;
         const matchesCategory = category === 'ALL' || item.category === category;
         return matchesQuery && matchesStatus && matchesResolution && matchesCampus && matchesCategory;
@@ -326,7 +332,8 @@ function filterLostFound() {
 function resetLfFilters() {
 
     document.getElementById('lfSearch').value = '';
-    document.getElementById('lfStatusFilter').value = 'ALL';
+    document.getElementById('lfStatusFilter').value = 'PERDIDO';
+    document.querySelectorAll('[data-lf-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lfTab==='PERDIDO')));
     document.getElementById('lfResolutionFilter').value = 'ACTIVO';
     document.getElementById('lfCampusFilter').value = 'ALL';
     document.getElementById('lfCategoryFilter').value = 'ALL';
@@ -476,7 +483,10 @@ async function handleSaveLostFound(e) {
             mostrarMatchBanner(respuesta.matches);
             openNotificationToast(`¡Publicado! Encontramos ${respuesta.matches.length} posible(s) coincidencia(s).`);
         } else {
-            openNotificationToast(fueEdicion ? 'Publicación actualizada.' : 'Objeto publicado correctamente en la red de la UNSA.');
+            openNotificationToast('Reporte enviado a revisión. Puedes consultarlo en Mis reportes en revisión.');
+            setLfStatus('ALL');
+            document.getElementById('lfResolutionFilter').value='MINE_PENDING';
+            filterLostFound();
         }
     } catch (err) {
         handleApiError(err);
@@ -579,6 +589,7 @@ async function openLfDetailModal(id) {
         }
     }
 
+    if (item.moderationStatus === 'aprobado') window.ucMarkViewed?.('objects',item.id);
     const isLost = item.status === 'PERDIDO';
     const isResolved = item.resolutionStatus === 'RESUELTO';
     const isArchived = item.resolutionStatus === 'ARCHIVADO';
@@ -975,7 +986,7 @@ function cerrarMatchBanner() {
 
 function enfocarCoincidencia(titulo) {
     document.getElementById('lfSearch').value = titulo;
-    document.getElementById('lfStatusFilter').value = 'ALL';
+    setLfStatus('ALL');
     document.getElementById('lfResolutionFilter').value = 'ACTIVO';
     document.getElementById('lfCampusFilter').value = 'ALL';
     document.getElementById('lfCategoryFilter').value = 'ALL';

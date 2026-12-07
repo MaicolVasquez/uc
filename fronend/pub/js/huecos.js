@@ -108,7 +108,7 @@ function applyHuecoFilter() {
 
         }
 
-        return matchesCategory &&
+        return (!h.endAt || Date.parse(h.endAt)>Date.now()) && matchesCategory &&
             matchesQuery &&
             matchesParticipation;
 
@@ -277,7 +277,7 @@ function renderHuecos(items = huecosData) {
                             <i class="fa-regular fa-clock"></i>
 
                             <span>
-                                ${escapeHtml(hue.time)}
+                                ${escapeHtml(hue.startAt&&hue.endAt ? new Date(hue.startAt).toLocaleString('es-PE',{timeZone:'America/Lima'})+' — '+new Date(hue.endAt).toLocaleString('es-PE',{timeZone:'America/Lima'}) : 'Horario anterior sin fecha confirmada: '+hue.time)}
                             </span>
                         </p>
 
@@ -367,6 +367,7 @@ function renderHuecos(items = huecosData) {
                         </button>
 
                     ` : alreadyJoined ? `
+                        <button type="button" onclick="abrirModalGestion('${escapeHtml(hue.id)}')" class="uc-secondary">Participantes</button>
 
                         <button type="button"
                             onclick="abrirChatPuntoHueco('${escapeHtml(hue.id)}')"
@@ -381,7 +382,7 @@ function renderHuecos(items = huecosData) {
 
                         <button type="button"
                             onclick="joinHueco('${escapeHtml(hue.id)}')"
-                            ${isFull ? 'disabled' : ''}
+                            ${isFull || !hue.endAt ? 'disabled' : ''}
                             class="uc-primary">
 
                             <i class="fa-solid ${isFull
@@ -390,7 +391,7 @@ function renderHuecos(items = huecosData) {
 
                             ${isFull
                                 ? 'Aforo lleno'
-                                : 'Unirme a la actividad'}
+                                : !hue.endAt ? 'Fecha pendiente' : 'Unirme a la actividad'}
 
                         </button>
 
@@ -466,7 +467,10 @@ async function handleSaveHueco(e) {
         category: document.getElementById('huecoCategory').value,
         campus: document.getElementById('huecoCampus').value,
         location: document.getElementById('huecoLocation').value,
-        time: document.getElementById('huecoTime').value,
+        start: document.getElementById('huecoStart').value,
+        end: document.getElementById('huecoEnd').value,
+        repeat: huecoEditingId ? 'none' : document.getElementById('huecoRepeat').value,
+        occurrences: document.getElementById('huecoOccurrences').value,
         capacity: parseInt(document.getElementById('huecoCapacity').value) || 6,
         organizer: document.getElementById('huecoOrganizer').value,
         phone: document.getElementById('huecoPhone').value,
@@ -500,7 +504,9 @@ function editHueco(id) {
     document.getElementById('huecoCategory').value = h.category;
     document.getElementById('huecoCampus').value = h.campus;
     document.getElementById('huecoLocation').value = h.location;
-    document.getElementById('huecoTime').value = h.time;
+    document.getElementById('huecoStart').value = h.startAt ? fechaUTCaInputPeru(h.startAt) : '';
+    document.getElementById('huecoEnd').value = h.endAt ? fechaUTCaInputPeru(h.endAt) : '';
+    document.getElementById('ucRepeatSettings').hidden = true;
     document.getElementById('huecoCapacity').value = h.capacity;
     document.getElementById('huecoOrganizer').value = h.organizer;
     document.getElementById('huecoPhone').value = h.phone;
@@ -514,10 +520,11 @@ document.addEventListener('modalclosed', e => {
     if (e.detail === 'huecoCreateModal') {
         huecoEditingId = null;
         document.getElementById('huecoCreateForm').reset();
+        document.getElementById('ucRepeatSettings').hidden=false;
     }
 });
 
-document.addEventListener('DOMContentLoaded', loadHuecos);
+document.addEventListener('DOMContentLoaded', ()=>{loadHuecos();setInterval(()=>{if(!document.hidden)applyHuecoFilter();},30000);});
 
 // ==========================================
 // LÓGICA DEL MODAL DE GESTIÓN (Para creadores)
@@ -535,6 +542,8 @@ async function abrirModalGestion(id) {
     const lista = document.getElementById('listaParticipantesModal');
     lista.innerHTML = '<li class="text-sm text-slate-500 italic text-center py-4">Cargando participantes...</li>';
 
+    document.getElementById('btnEditarHueco').hidden = !h.mine;
+    document.getElementById('btnEliminarHueco').hidden = !h.mine;
     // 3. Configurar botón de Editar (Reutiliza tu lógica existente)
     document.getElementById('btnEditarHueco').onclick = () => {
         closeModal('huecoManageModal'); // Cierra este modal

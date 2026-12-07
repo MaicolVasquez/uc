@@ -13,9 +13,11 @@
     <link rel="stylesheet" href="pub/css/redesign.css">
     <link rel="stylesheet" href="pub/css/mapa.css">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="pub/css/upgrade.css">
+    <script src="pub/js/theme.js"></script>
 </head>
 
-<body data-page="maps" class="h-full text-slate-800 bg-slate-50 flex flex-col min-h-screen">
+<body data-page="maps" class="uc-auth-pending h-full text-slate-800 bg-slate-50 flex flex-col min-h-screen">
 
     <!-- Banner urgente + cabecera (inyectados desde pub/js/layout.js) -->
     <div id="layout-top"></div>
@@ -153,6 +155,7 @@
                 class="unsa-map-results">
             </div>
 
+            <details class="uc-review-item"><summary>Directorio de programas académicos</summary><p class="uc-sub">Fuente: Admisión UNSA. Las ubicaciones exactas de edificios están pendientes de verificar; la selección centra el área.</p><p id="ucAcademicStatus" role="status" class="uc-sub"></p><div id="ucAcademicDirectory" class="unsa-map-results"></div><a class="uc-link" href="https://admision.unsa.edu.pe/escuela/" target="_blank" rel="noopener noreferrer">Consultar fuente oficial</a></details>
             <!-- Ubicación seleccionada -->
 
             <div id="locationDetailPanel"
@@ -230,6 +233,7 @@
     <script src="pub/js/data.js"></script>
     <script src="pub/js/layout.js"></script>
     <script src="pub/js/maps.js"></script>
+    <script src="pub/js/workspace.js"></script>
 </body>
 
 </html>

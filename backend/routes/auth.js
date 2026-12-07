@@ -18,6 +18,12 @@ router.post('/auth/register', h(async (req, res) => {
 
     const { data, error } = await supabase.auth.admin.createUser({ email, password, email_confirm: true });
     if (error) {
+        console.error('ERROR SUPABASE REGISTRO:', {
+    mensaje: error.message,
+    codigo: error.code,
+    estado: error.status,
+    tipo: error.name
+});
         const yaExiste = /already|registered|exists/i.test(error.message);
         return res.status(yaExiste ? 409 : 400).json({ error: yaExiste ? 'Ya existe una cuenta con ese correo.' : error.message });
     }

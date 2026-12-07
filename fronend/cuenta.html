@@ -13,6 +13,8 @@
     <link rel="stylesheet" href="pub/css/redesign.css">
     <link rel="stylesheet" href="pub/css/mensajes.css">
     <link rel="stylesheet" href="pub/css/cuenta.css">
+    <link rel="stylesheet" href="pub/css/upgrade.css">
+    <script src="pub/js/theme.js"></script>
 </head>
 
 <body data-page="cuenta" class="h-full text-slate-800 bg-slate-50 flex flex-col min-h-screen">
@@ -473,7 +475,14 @@
             </section>
 
 
-            <!-- ESTADÍSTICAS DEL USUARIO -->
+            <!-- CONFIGURACIÓN DEL PERFIL -->
+                            <section class="uc-panel uc-settings" aria-labelledby="ucSettingsTitle">
+                                <h2 id="ucSettingsTitle" class="uc-h2">Configuración personal</h2>
+                                <form id="ucNameForm"><label for="ucNameInput">Nombre visible</label><input id="ucNameInput" minlength="2" maxlength="100" required><button class="uc-primary" type="submit">Guardar nombre</button></form>
+                                <label for="ucThemeSelect">Apariencia en este dispositivo</label><select id="ucThemeSelect"><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select>
+                                <p id="ucProfileStatus" role="status" class="uc-sub"></p>
+                            </section>
+                            <!-- ESTADÍSTICAS DEL USUARIO -->
             <section>
 
                 <div class="mb-4">
@@ -663,7 +672,8 @@
 
         </div>
 
-        <span id="chatTypeBadge"
+        <button id="ucChatMembers" type="button" class="uc-secondary" hidden>Integrantes</button>
+                                <span id="chatTypeBadge"
     class="text-xs text-emerald-600 font-semibold">
 
     Privado
@@ -734,10 +744,12 @@
         </section> <!-- FIN TAB CUENTA -->
     </main>
 
+    <dialog id="ucMemberDialog" class="uc-native-dialog"><h2>Integrantes del chat</h2><ul id="ucMemberList"></ul><form method="dialog"><button class="uc-secondary">Cerrar</button></form></dialog>
     <div id="layout-bottom"></div>
 
     <script src="pub/js/layout.js"></script>
     <script src="pub/js/auth.js"></script>
+    <script src="pub/js/workspace.js"></script>
 </body>
 
 </html>

@@ -11,9 +11,11 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="pub/js/tailwind.config.js"></script>
     <link rel="stylesheet" href="pub/css/redesign.css">
+    <link rel="stylesheet" href="pub/css/upgrade.css">
+    <script src="pub/js/theme.js"></script>
 </head>
 
-<body data-page="huecos" class="h-full text-slate-800 bg-slate-50 flex flex-col min-h-screen">
+<body data-page="huecos" class="uc-auth-pending h-full text-slate-800 bg-slate-50 flex flex-col min-h-screen">
 
     <!-- Banner urgente + cabecera (inyectados desde pub/js/layout.js) -->
     <div id="layout-top"></div>
@@ -208,9 +210,11 @@
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Horario (Inicio y Fin) *</label>
-                        <input type="text" id="huecoTime" required placeholder="Ej. 11:30 AM - 1:00 PM"
-                            class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-unsa-maroon">
+                        <label for="huecoStart" class="block text-xs font-bold mb-1">Inicio (hora de Perú) *</label>
+                        <input type="datetime-local" id="huecoStart" required class="w-full px-3 py-2 border rounded-lg text-sm">
+                        <label for="huecoEnd" class="block text-xs font-bold mb-1 mt-2">Fin *</label>
+                        <input type="datetime-local" id="huecoEnd" required class="w-full px-3 py-2 border rounded-lg text-sm">
+                        <div id="ucRepeatSettings"><label for="huecoRepeat" class="block text-xs font-bold mt-2">Repetición</label><select id="huecoRepeat" class="w-full border rounded-lg p-2"><option value="none">Una sola vez</option><option value="weekly">Cada semana</option><option value="fortnightly">Cada 15 días</option><option value="monthly">Cada mes</option></select><label for="huecoOccurrences" class="block text-xs mt-2">Número de encuentros (incluye el primero)</label><input id="huecoOccurrences" type="number" min="2" max="12" value="2" class="w-full border rounded-lg p-2"><small>Cada encuentro tendrá su propio chat y cupos.</small></div>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Aforo / Capacidad Max *</label>
@@ -305,6 +309,7 @@
     <script src="pub/js/data.js"></script>
     <script src="pub/js/layout.js"></script>
     <script src="pub/js/huecos.js"></script>
+    <script src="pub/js/workspace.js"></script>
 </body>
 
 </html>

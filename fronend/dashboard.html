@@ -9,9 +9,11 @@
     <link rel="stylesheet" href="pub/css/redesign.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="pub/js/tailwind.config.js"></script>
+    <link rel="stylesheet" href="pub/css/upgrade.css">
+    <script src="pub/js/theme.js"></script>
 </head>
 
-<body data-page="dashboard" class="min-h-screen flex flex-col">
+<body data-page="dashboard" class="uc-auth-pending min-h-screen flex flex-col">
     <div id="layout-top"></div>
     <main class="flex-grow w-full mx-auto">
         <div class="uc-title-row">
@@ -67,6 +69,9 @@
                     <div id="dash-plan" class="mt-4 uc-sub">Cargando actividades…</div>
                 </section>
             </div>
+            <section class="uc-panel"><h2 class="uc-h2">Impacto de la comunidad</h2><div id="ucStatsPanel" aria-live="polite">Consultando estadísticas…</div></section>
+            <section id="ucModeration" class="uc-panel" hidden><h2 class="uc-h2">Bandeja de moderación</h2><p class="uc-sub">Solo administradores. Abrir un reporte lo marca como visualizado en este dispositivo; aprobar o rechazar es una decisión distinta.</p><div id="ucModerationList"></div></section>
+            <section id="ucAgenda" class="uc-panel"><h2 class="uc-h2">Mi agenda</h2><p class="uc-sub">Próximas actividades en las que participas.</p><div id="ucAgendaList">Cargando…</div></section>
             <section id="publicar" class="uc-panel">
                 <h2 class="uc-h2">Accesos rápidos</h2>
                 <p class="uc-sub mb-4">Todo lo que necesitas, a un clic.</p>
@@ -87,6 +92,7 @@
     <script src="pub/js/data.js"></script>
     <script src="pub/js/layout.js"></script>
     <script src="pub/js/dashboard.js"></script>
+    <script src="pub/js/workspace.js"></script>
 </body>
 
 </html>
