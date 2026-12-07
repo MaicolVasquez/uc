@@ -554,7 +554,8 @@ async function handleSaveTutorRequest(e) {
         await apiFetch('/api/asesorias', { method: 'POST', body: payload });
         closeModal('tutorRequestModal');
         e.target.reset();
-        openNotificationToast('Tu solicitud de asesoría fue enviada al tablón estudiantil.');
+        openNotificationToast('Tu solicitud de asesoría fue enviada.');
+        window.ucLoadTutorRequests?.();
     } catch (err) {
         handleApiError(err);
     }

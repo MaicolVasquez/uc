@@ -89,7 +89,8 @@ async function loadDashboard() {
     const activity = getResult(0);
     const messages = getResult(1);
     const events = getResult(2);
-    const objects = getResult(3);
+    const objectResult=getResult(3);
+    const objects=Array.isArray(objectResult)?objectResult.filter(o=>o.moderationStatus==='aprobado'):objectResult;
     const announcements = getResult(4);
 
     // Indicadores personales
@@ -107,7 +108,7 @@ async function loadDashboard() {
     // Actividades con cupos disponibles
     const availableEvents = Array.isArray(events)
         ? events.filter(event =>
-            Number(event.capacity) > Number(event.joined)
+            event.endAt && Date.parse(event.endAt)>Date.now() && Number(event.capacity) > Number(event.joined)
         )
         : [];
 
@@ -194,7 +195,7 @@ async function loadDashboard() {
 
         <p class="uc-sub mt-2">
             ${escapeHtml(plan.location)} ·
-            ${escapeHtml(plan.time)}
+            ${escapeHtml(plan.startAt ? new Date(plan.startAt).toLocaleString('es-PE',{timeZone:'America/Lima'}) : 'Fecha por confirmar')}
         </p>
 
         <div class="uc-progress">

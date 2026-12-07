@@ -5,6 +5,7 @@ const { supabase } = require('../db');
 const { puntuar, limpiarNiveles, codigosValidos, nombresDe, catalogoPublico } = require('../lib/recomendador')
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const crypto = require('crypto');
+const {parseSchedule, buildScheduleSeries} = require('../lib/schedule');
 const router = express.Router();
 
 // ---------- helpers ----------
@@ -243,6 +244,48 @@ async function notificar(usuarioIds, { tipo, titulo, detalle = '', enlace = '' }
     }
 }
 
+// Public aggregate statistics: no private fields or pending content.
+async function countRows(q) {
+    const { count, error } = await q;
+    if (error) throw error;
+    if (!Number.isInteger(count)) throw new Error('Conteo no disponible');
+    return count;
+}
+router.get('/estadisticas', h(async (req, res) => {
+    const count = table => supabase.from(table).select('id', { count: 'exact', head: true });
+    const approved = table => count(table).eq('estado', 'aprobado');
+    const objects = () => approved('objetos_perdidos');
+    const now = new Date().toISOString();
+    const [usuarios, perdidos, encontrados, archivados, resueltos, activos, actividades, tutores, asesorias] = await Promise.all([
+        countRows(count('perfiles')),
+        countRows(objects().eq('tipo','PERDIDO')),
+        countRows(objects().eq('tipo','ENCONTRADO')),
+        countRows(objects().eq('estado_resolucion','ACTIVO').lte('expira_en',now)),
+        countRows(objects().eq('estado_resolucion','RESUELTO')),
+        countRows(objects().eq('estado_resolucion','ACTIVO').gt('expira_en',now)),
+        countRows(approved('punto_hueco')),
+        countRows(approved('tutores')),
+        countRows(approved('asesorias'))
+    ]);
+    const today = new Date(Date.now()-5*3600000);
+    const meses = await Promise.all(Array.from({length:6}, async (_,i) => {
+        const start = new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth()-5+i,1,5));
+        const end = new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth()-4+i,1,5));
+        return { mes: start.toLocaleDateString('es-PE',{month:'short',timeZone:'America/Lima'}), cantidad: await countRows(objects().gte('creado_en',start.toISOString()).lt('creado_en',end.toISOString())) };
+    }));
+    res.set('Cache-Control','public, max-age=15, s-maxage=30');
+    res.json({usuarios,perdidos,encontrados,archivados,resueltos,activos,actividades,tutores,asesorias,meses,actualizadoEn:now});
+}));
+
+router.patch('/perfil/nombre', requireAuth, h(async (req,res) => {
+    const nombre = String(req.body?.nombre || '').trim();
+    if (nombre.length < 2 || nombre.length > 100) return bad(res,'El nombre debe tener entre 2 y 100 caracteres.');
+    const {data,error} = await supabase.from('perfiles').update({nombre}).eq('id',req.session.userId).select('nombre').maybeSingle();
+    if(error) throw error;
+    if(!data) return res.status(404).json({error:'Perfil no encontrado.'});
+    res.json({nombre:data.nombre});
+}));
+
 // ---------- mappers: fila de BD -> objeto que espera el frontend ----------
 const mapLostFound = (r, uid, nombres = null) => {
     const isMine = !!uid && r.usuario_id === uid;
@@ -258,6 +301,7 @@ const mapLostFound = (r, uid, nombres = null) => {
         datetime: r.fecha_hora,
         createdAt: r.creado_en || null,
         status: r.tipo,
+        moderationStatus: r.estado,
         resolutionStatus: archivado ? 'ARCHIVADO' : (r.estado_resolucion || 'ACTIVO'),
         expiresAt: r.expira_en || null,
         resolvedAt: r.resuelto_en || null,
@@ -284,7 +328,7 @@ const mapTutor = (r, uid) => ({
 
 const mapHueco = (r, uid, joinedByMe = false) => ({
     id: r.id, title: r.titulo, category: r.categoria || '', campus: r.campus || '',
-    location: r.lugar_exacto || '', time: r.horario || '', capacity: r.aforo || 0,
+    location: r.lugar_exacto || '', time: r.horario || '', startAt: parseSchedule(r.horario)?.start || null, endAt: parseSchedule(r.horario)?.end || null, capacity: r.aforo || 0,
     joined: r.unidos ?? 1, organizer: r.organizador || '', phone: r.telefono || '', desc: r.descripcion || '',
     mine: !!uid && r.usuario_id === uid,
     joinedByMe
@@ -505,7 +549,7 @@ router.get('/perfil/actividad', requireAuth, h(async (req, res) => {
 // =====================================================
 // OBJETOS PERDIDOS
 // =====================================================
-router.get('/lost-found', h(async (req, res) => {
+router.get('/lost-found', requireAuth, h(async (req, res) => {
     const ahora = new Date().toISOString();
 
     const visibilidad = [
@@ -521,8 +565,7 @@ router.get('/lost-found', h(async (req, res) => {
     const { data, error } = await supabase
         .from('objetos_perdidos')
         .select('*')
-        .eq('estado', 'aprobado')
-        .or(visibilidad.join(','))
+        .or(`and(estado.eq.aprobado,or(${visibilidad.join(',')})),and(usuario_id.eq.${req.session.userId},estado.in.(pendiente,rechazado))`)
         .order('creado_en', { ascending: false });
     if (error) throw error;
 
@@ -538,13 +581,13 @@ router.get('/lost-found', h(async (req, res) => {
     res.json((data || []).map(r => mapLostFound(r, req.session.userId, nombres)));
 }));
 
-router.get('/lost-found/:id', h(async (req, res) => {
+router.get('/lost-found/:id', requireAuth, h(async (req, res) => {
 
     if (!UUID_RE.test(req.params.id)) return bad(res, 'ID no válido.');
 
     const { data, error } = await supabase.from('objetos_perdidos').select('*')
         .eq('id', req.params.id)
-        .eq('estado', 'aprobado')
+        .or(`estado.eq.aprobado,usuario_id.eq.${req.session.userId}`)
         .maybeSingle();
     if (error) throw error;
     if (!data) return res.status(404).json({ error: 'Publicación no encontrada.' });
@@ -591,7 +634,7 @@ router.post('/lost-found', requireAuth, h(async (req, res) => {
         pregunta_verificacion: b.status === 'ENCONTRADO'
             ? (txt(b.verificationQuestion, 200) || null)
             : null,
-        estado: estadoInicial()
+        estado: 'pendiente'
     };
     if (!['PERDIDO', 'ENCONTRADO'].includes(row.tipo)) return bad(res, 'Tipo de reporte no válido.');
     if (!row.titulo || !row.lugar_exacto) return bad(res, 'Faltan campos obligatorios.');
@@ -666,7 +709,8 @@ router.put('/lost-found/:id', requireAuth, h(async (req, res) => {
         pregunta_verificacion: b.status === 'ENCONTRADO'
             ? (txt(b.verificationQuestion, 200) || null)
             : null,
-        contiene_documento: Boolean(b.hasSensitiveDoc)
+        contiene_documento: Boolean(b.hasSensitiveDoc),
+        estado: 'pendiente'
     };
     if (!['PERDIDO', 'ENCONTRADO'].includes(row.tipo)) return bad(res, 'Tipo de reporte no válido.');
     if (!row.titulo || !row.lugar_exacto) return bad(res, 'Faltan campos obligatorios.');
@@ -824,6 +868,7 @@ router.post('/lost-found/:id/contactar', requireAuth, h(async (req, res) => {
     const { data: objeto, error: e1 } = await supabase
         .from('objetos_perdidos')
         .select('id, usuario_id, titulo, estado_resolucion, expira_en')
+        .eq('estado','aprobado')
         .eq('id', req.params.id)
         .maybeSingle();
 
@@ -864,6 +909,7 @@ router.post('/lost-found/:id/reclamar', requireAuth, h(async (req, res) => {
     const { data: objeto, error: e1 } = await supabase
         .from('objetos_perdidos')
         .select('id, usuario_id, tipo, titulo, estado_resolucion, pregunta_verificacion, expira_en')
+        .eq('estado','aprobado')
         .eq('id', req.params.id)
         .maybeSingle();
 
@@ -938,7 +984,7 @@ router.post('/lost-found/:id/reclamar', requireAuth, h(async (req, res) => {
 // =====================================================
 // TUTORES
 // =====================================================
-router.get('/tutors', h(async (req, res) => {
+router.get('/tutors', requireAuth, h(async (req, res) => {
     const { data, error } = await supabase.from('tutores').select('*')
         .eq('estado', 'aprobado').order('creado_en', { ascending: false });
     if (error) throw error;
@@ -1032,6 +1078,34 @@ router.delete('/announcements/:id', requirePublicador, h(async (req, res) => {
 // =====================================================
 // ASESORÍAS (solicitudes de alumnos que buscan tutor)
 // =====================================================
+async function tutorAprobado(uid) {
+    const {data,error} = await supabase.from('tutores').select('id,cursos,niveles').eq('usuario_id',uid).eq('estado','aprobado').limit(1);
+    if(error) throw error;
+    return data?.[0] || null;
+}
+router.get('/asesorias', requireAuth, h(async (req,res) => {
+    const uid = req.session.userId;
+    const tutor = await tutorAprobado(uid);
+    let q = supabase.from('asesorias').select('id,usuario_id,curso_tema,nombre_facultad,detalles,estado').limit(200);
+    q = tutor ? q.or(`estado.eq.aprobado,usuario_id.eq.${uid}`) : q.eq('usuario_id',uid);
+    const {data,error} = await q;
+    if(error) throw error;
+    const normalize = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+    const courses = tutor ? String(tutor.cursos || '').split(',').map(normalize).filter(Boolean) : [];
+    res.json({esTutor:!!tutor,limite:200,solicitudes:(data||[]).map(r=>({id:r.id,course:r.curso_tema,details:r.detalles,studentInfo:r.usuario_id===uid?r.nombre_facultad:undefined,mine:r.usuario_id===uid,estado:r.estado,compatible:courses.some(c=>normalize(r.curso_tema).includes(c) || (normalize(r.curso_tema).length>2 && c.includes(normalize(r.curso_tema))))}))});
+}));
+
+router.post('/asesorias/:id/contactar', requireAuth, h(async(req,res)=>{
+    const uid=req.session.userId,id=req.params.id;
+    if(!UUID_RE.test(id))return bad(res,'ID no válido.');
+    if(!await tutorAprobado(uid))return res.status(403).json({error:'Solo tutores aprobados.'});
+    const {data,error}=await supabase.from('asesorias').select('usuario_id').eq('id',id).eq('estado','aprobado').maybeSingle();
+    if(error)throw error;
+    if(!data||data.usuario_id===uid)return bad(res,'Solicitud no disponible.');
+    const {data:conversacionId,error:e}=await supabase.rpc('obtener_o_crear_chat_directo',{p_solicitante:uid,p_destinatario:data.usuario_id});
+    if(e)throw e;
+    res.json({conversacionId});
+}));
 router.post('/asesorias', requireAuth, h(async (req, res) => {
     const b = req.body || {};
     const row = {
@@ -1053,7 +1127,7 @@ router.post('/asesorias', requireAuth, h(async (req, res) => {
 // =====================================================
 // PUNTO HUECO
 // =====================================================
-router.get('/huecos', h(async (req, res) => {
+router.get('/huecos', requireAuth, h(async (req, res) => {
     const { data, error } = await supabase.from('punto_hueco').select('*')
         .eq('estado', 'aprobado').order('creado_en', { ascending: false });
     if (error) throw error;
@@ -1066,19 +1140,20 @@ router.get('/huecos', h(async (req, res) => {
         if (e2) throw e2;
         unidos = new Set(mios.map(m => m.hueco_id));
     }
-    res.json(data.map(r => mapHueco(r, req.session.userId, unidos.has(r.id))));
+    res.json(data.filter(r=>{const schedule=parseSchedule(r.horario);return !schedule||Date.parse(schedule.end)>Date.now();}).map(r => mapHueco(r, req.session.userId, unidos.has(r.id))));
 }));
 
 router.post('/huecos', requireAuth, h(async (req, res) => {
     const b = req.body || {};
     const aforo = Math.min(30, Math.max(2, parseInt(b.capacity, 10) || 6));
+    let schedules;try{schedules=buildScheduleSeries(b.start,b.end,b.repeat,b.occurrences);}catch(e){return bad(res,e.message);}
     const row = {
         usuario_id: req.session.userId,
         titulo: txt(b.title, 150),
         categoria: txt(b.category, 50),
         campus: txt(b.campus, 50),
         lugar_exacto: txt(b.location, 200),
-        horario: txt(b.time, 80),
+        horario: schedules[0],
         aforo,
         organizador: txt(b.organizer, 120),
         telefono: digits(b.phone),
@@ -1088,17 +1163,18 @@ router.post('/huecos', requireAuth, h(async (req, res) => {
     if (!row.titulo || !row.lugar_exacto || !row.horario || !row.organizador) return bad(res, 'Faltan campos obligatorios.');
     if (!telOk(row.telefono)) return bad(res, 'El teléfono debe tener 9 dígitos.');
 
-    const { data, error } = await supabase.from('punto_hueco').insert(row).select().single();
+    const { data, error } = await supabase.from('punto_hueco').insert(schedules.map(horario=>({...row,horario}))).select();
     if (error) throw error;
-    res.status(201).json(mapHueco(data, req.session.userId));
+    res.status(201).json({...mapHueco(data[0],req.session.userId),createdCount:data.length});
 }));
 
 router.put('/huecos/:id', requireAuth, h(async (req, res) => {
     if (!UUID_RE.test(req.params.id)) return bad(res, 'ID no válido.');
     const b = req.body || {};
+    let schedules;try{schedules=buildScheduleSeries(b.start,b.end,'none',1);}catch(e){return bad(res,e.message);}
     const row = {
         titulo: txt(b.title, 150), categoria: txt(b.category, 50), campus: txt(b.campus, 50),
-        lugar_exacto: txt(b.location, 200), horario: txt(b.time, 80),
+        lugar_exacto: txt(b.location, 200), horario: schedules[0],
         aforo: Math.min(30, Math.max(2, parseInt(b.capacity, 10) || 6)),
         organizador: txt(b.organizer, 120), telefono: digits(b.phone),
         descripcion: txt(b.desc, 1000) || 'Reunión libre de hora libre en el campus.'
@@ -1127,8 +1203,12 @@ router.delete('/huecos/:id', requireAuth, borrarPublicacion('punto_hueco'));
 router.post('/huecos/:id/join', requireAuth, h(async (req, res) => {
     if (!UUID_RE.test(req.params.id)) return bad(res, 'ID no válido.');
     const userId = req.session.userId;
-
-    const { data, error } = await supabase.rpc('unirse_punto_hueco', {
+    const {data:event,error:eventError}=await supabase.from('punto_hueco').select('horario,estado').eq('id',req.params.id).maybeSingle();
+    if(eventError)throw eventError;
+    if(!event||event.estado!=='aprobado')return res.status(404).json({error:'Actividad no disponible.'});
+    const schedule=parseSchedule(event.horario);
+    if(!schedule||Date.parse(schedule.end)<=Date.now())return res.status(409).json({error:'La actividad terminó o necesita actualizar sus fechas.'});
+    const { data, error } = await supabase.rpc('unirse_punto_hueco' , {
         p_id: req.params.id,
         p_usuario: userId
     });
@@ -1226,13 +1306,10 @@ router.get('/huecos/:id/participantes', requireAuth, h(async (req, res) => {
 
     const administrador = await esAdmin(req.session.userId);
 
-    if (
-        hueco.usuario_id !== req.session.userId &&
-        !administrador
-    ) {
-        return res.status(403).json({
-            error: 'Solo el organizador puede consultar los participantes.'
-        });
+    if (hueco.usuario_id !== req.session.userId && !administrador) {
+        const {data:member,error:memberError}=await supabase.from('hueco_participantes').select('usuario_id').eq('hueco_id',req.params.id).eq('usuario_id',req.session.userId).maybeSingle();
+        if(memberError) throw memberError;
+        if(!member) return res.status(403).json({error:'Debes pertenecer a la actividad.'});
     }
 
     const { data, error } = await supabase
@@ -1245,11 +1322,12 @@ router.get('/huecos/:id/participantes', requireAuth, h(async (req, res) => {
 
     if (error) throw error;
 
-    const participantes = (data || []).map(p => ({
-        id: p.usuario_id,
-        nombre: p.perfiles?.nombre || 'Usuario UNSA',
-        carrera: 'Estudiante UNSA'
+    const participantes = (data || []).filter(p=>p.usuario_id!==hueco.usuario_id).map(p => ({
+        id:p.usuario_id,nombre:p.perfiles?.nombre || 'Usuario UNSA',carrera:'Participante'
     }));
+    const {data:owner,error:ownerError}=await supabase.from('perfiles').select('nombre').eq('id',hueco.usuario_id).maybeSingle();
+    if(ownerError) throw ownerError;
+    participantes.unshift({id:hueco.usuario_id,nombre:owner?.nombre||'Usuario UNSA',carrera:'Organizador'});
 
     res.json(participantes);
 
@@ -1259,7 +1337,7 @@ router.get('/huecos/:id/participantes', requireAuth, h(async (req, res) => {
 // =====================================================
 // NOTIFICACIONES / AVISOS
 // =====================================================
-router.get('/announcements', h(async (req, res) => {
+router.get('/announcements', requireAuth, h(async (req, res) => {
     const { data, error } = await supabase.from('notificaciones').select('*')
         .order('creado_en', { ascending: false });
     if (error) throw error;
@@ -1371,9 +1449,14 @@ router.patch('/admin/:tabla/:id/estado', requireAdmin, h(async (req, res) => {
     const { tabla, id } = req.params;
     const { estado } = req.body || {};
     if (!TABLAS_MODERABLES.includes(tabla)) return bad(res, 'Tabla no válida.');
-    if (!['aprobado', 'rechazado', 'pendiente'].includes(estado)) return bad(res, 'Estado no válido.');
-    const { error } = await supabase.from(tabla).update({ estado }).eq('id', id);
+    if (!['aprobado', 'rechazado'].includes(estado)) return bad(res, 'Estado no válido.');
+    if (!UUID_RE.test(id)) return bad(res,'ID no válido.');
+    let query = supabase.from(tabla).update({ estado }).eq('id', id).eq('estado','pendiente');
+    if (tabla === 'objetos_perdidos') query = query.neq('usuario_id', req.session.userId);
+    const { data, error } = await query.select('*').maybeSingle();
     if (error) throw error;
+    if (!data) return res.status(409).json({error:'Ya fue revisado o no puedes moderar tu propia publicación.'});
+    if (tabla === 'objetos_perdidos' && estado === 'aprobado') await buscarYNotificarCoincidencias(data);
     res.json({ ok: true });
 }));
 
@@ -1636,6 +1719,13 @@ router.get('/conversaciones/:id/mensajes', requireAuth, h(async (req, res) => {
     await supabase.from('notificaciones_usuario').update({ leida: true })
         .eq('usuario_id', usuarioId).eq('tipo', 'mensaje')
         .eq('enlace', `cuenta.html?chat=${conversacionId}`);
+    const senderIds = [...new Set((data || []).map(m=>m.remitente_id).filter(Boolean))];
+    let nombres = new Map();
+    if(senderIds.length) {
+        const {data: profiles,error: profileError} = await supabase.from('perfiles').select('id,nombre').in('id',senderIds);
+        if(profileError) throw profileError;
+        nombres = new Map((profiles||[]).map(p=>[p.id,p.nombre]));
+    }
     // Entregar mensajes en orden cronológico
     const mensajes = (data || [])
         .reverse()
@@ -1644,6 +1734,7 @@ router.get('/conversaciones/:id/mensajes', requireAuth, h(async (req, res) => {
             id: m.id,
 
             remitenteId: m.remitente_id,
+            remitenteNombre: nombres.get(m.remitente_id) || 'Usuario UNSA',
 
             contenido: m.eliminado_en
                 ? 'Mensaje eliminado'
@@ -1762,5 +1853,36 @@ router.post('/conversaciones/:id/mensajes', requireAuth, h(async (req, res) => {
     });
 
 }));
+
+router.get('/conversaciones/:id/participantes', requireAuth, h(async(req,res)=>{
+    const id=req.params.id;
+    if(!UUID_RE.test(id)) return bad(res,'ID no válido.');
+    if(!await verificarParticipante(id,req.session.userId)) return res.status(403).json({error:'No perteneces a esta conversación.'});
+    const {data,error}=await supabase.from('conversacion_participantes').select('usuario_id,rol').eq('conversacion_id',id).eq('activo',true);
+    if(error) throw error;
+    const ids=(data||[]).map(p=>p.usuario_id);
+    if(!ids.length) return res.json([]);
+    const {data:profiles,error:e}=await supabase.from('perfiles').select('id,nombre').in('id',ids);
+    if(e) throw e;
+    const names=new Map((profiles||[]).map(p=>[p.id,p.nombre]));
+    res.json((data||[]).map(p=>({nombre:names.get(p.usuario_id)||'Usuario UNSA',rol:p.rol,esMio:p.usuario_id===req.session.userId})));
+}));
+function modificarMensaje(eliminar) {
+    return h(async(req,res)=>{
+        const {id,mid}=req.params, uid=req.session.userId;
+        if(!UUID_RE.test(id)||!UUID_RE.test(mid)) return bad(res,'ID no válido.');
+        if(!await verificarParticipante(id,uid)) return res.status(403).json({error:'No perteneces a esta conversación.'});
+        const contenido=String(req.body?.contenido||'').trim();
+        if(!eliminar&&(!contenido||contenido.length>2000)) return bad(res,'Escribe entre 1 y 2000 caracteres.');
+        const now=new Date().toISOString();
+        const changes=eliminar?{contenido:'Mensaje eliminado',eliminado_en:now}:{contenido,editado_en:now};
+        const {data,error}=await supabase.from('mensajes').update(changes).eq('id',mid).eq('conversacion_id',id).eq('remitente_id',uid).is('eliminado_en',null).select('id').maybeSingle();
+        if(error) throw error;
+        if(!data) return res.status(404).json({error:'Mensaje no disponible para esta operación.'});
+        res.json({ok:true});
+    });
+}
+router.patch('/conversaciones/:id/mensajes/:mid',requireAuth,modificarMensaje(false));
+router.delete('/conversaciones/:id/mensajes/:mid',requireAuth,modificarMensaje(true));
 
 module.exports = router;

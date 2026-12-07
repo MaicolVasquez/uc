@@ -418,7 +418,7 @@ async function cargarMensajes(conversacionId, forceRender = false) {
     const mensajes = data.mensajes || [];
 
     const signature = JSON.stringify(
-        mensajes.map(m => [m.id, m.contenido, m.editado, m.eliminado])
+        mensajes.map(m => [m.id, m.contenido, m.editado, m.eliminado, m.remitenteNombre])
     );
 
     if (!forceRender && signature === lastMessagesSignature) {
@@ -500,8 +500,32 @@ async function cargarMensajes(conversacionId, forceRender = false) {
             time.textContent += ' · editado';
         }
 
+        const sender=document.createElement('p');
+        sender.className='text-xs font-bold mb-1';
+        sender.textContent=mensaje.esMio?'Tú':(mensaje.remitenteNombre||'Usuario UNSA');
+        bubble.appendChild(sender);
         bubble.appendChild(content);
         bubble.appendChild(time);
+        if(mensaje.esMio&&!mensaje.eliminado){
+            const actions=document.createElement('div'); actions.className='uc-message-actions';
+            for(const [label,method] of [['Editar','PATCH'],['Eliminar','DELETE']]){
+                const btn=document.createElement('button'); btn.type='button'; btn.textContent=label;
+                btn.onclick=async()=>{
+                    if(activeConversationId!==conversacionId)return;
+                    let body;
+                    if(method==='PATCH'){
+                        const value=prompt('Editar mensaje:',mensaje.contenido);
+                        if(value===null||!value.trim())return;
+                        body=JSON.stringify({contenido:value.trim()});
+                    }else if(!confirm('¿Eliminar este mensaje para todos?'))return;
+                    btn.disabled=true;
+                    try{await chatRequest(`/api/conversaciones/${conversacionId}/mensajes/${mensaje.id}`,{method,body});await cargarMensajes(conversacionId,true);}
+                    catch(e){openNotificationToast(e.message);btn.disabled=false;}
+                };
+                actions.appendChild(btn);
+            }
+            bubble.appendChild(actions);
+        }
 
         row.appendChild(bubble);
 
@@ -578,8 +602,20 @@ document.querySelectorAll(
     tipo === 'grupo'
         ? 'Chat grupal'
         : 'Chat privado';
-    document.getElementById('chatStatus').textContent =
-        'Cargando mensajes...';
+    document.getElementById('chatStatus').textContent = 'Cargando mensajes...';
+    const members=document.getElementById('ucChatMembers');
+    if(members){
+        members.hidden=tipo!=='grupo';
+        members.onclick=async()=>{
+            try{
+                const data=await chatRequest(`/api/conversaciones/${conversacionId}/participantes`);
+                if(activeConversationId!==conversacionId)return;
+                const list=document.getElementById('ucMemberList');
+                list.replaceChildren(...data.map(p=>{const li=document.createElement('li');li.textContent=p.nombre+(p.esMio?' (tú)':'')+(p.rol==='administrador'?' · Organizador':'');return li;}));
+                document.getElementById('ucMemberDialog').showModal();
+            }catch(e){openNotificationToast(e.message);}
+        };
+    }
 
     try {
 

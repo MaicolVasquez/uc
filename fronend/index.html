@@ -11,9 +11,11 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="pub/js/tailwind.config.js"></script>
     <link rel="stylesheet" href="pub/css/redesign.css">
+    <link rel="stylesheet" href="pub/css/upgrade.css">
+    <script src="pub/js/theme.js"></script>
 </head>
 
-<body data-page="lost-found" class="h-full text-slate-800 bg-slate-50 flex flex-col min-h-screen">
+<body data-page="lost-found" class="uc-auth-pending h-full text-slate-800 bg-slate-50 flex flex-col min-h-screen">
 
     <!-- Banner urgente + cabecera (inyectados desde pub/js/layout.js) -->
     <div id="layout-top"></div>
@@ -68,17 +70,18 @@
                 </div>
                 <div class="lf-filter-options">
                     <!-- Status Filter -->
-                    <select id="lfStatusFilter" onchange="filterLostFound()"
-                        class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-unsa-maroon font-medium text-slate-700">
-                        <option value="ALL">Todos los estados</option>
-                        <option value="PERDIDO">🔴 Solo Perdidos</option>
-                        <option value="ENCONTRADO">🟢 Solo Encontrados</option>
-                    </select>
+                    <input type="hidden" id="lfStatusFilter" value="PERDIDO">
+                    <div class="uc-tabset" role="group" aria-label="Tipo de objeto">
+                        <button type="button" data-lf-tab="PERDIDO" aria-pressed="true" onclick="setLfStatus('PERDIDO')">Perdidos</button>
+                        <button type="button" data-lf-tab="ENCONTRADO" aria-pressed="false" onclick="setLfStatus('ENCONTRADO')">Encontrados</button>
+                        <button type="button" data-lf-tab="ALL" aria-pressed="false" onclick="setLfStatus('ALL')">Todos</button>
+                    </div>
                     <!-- Resolution Filter -->
                     <select id="lfResolutionFilter" onchange="filterLostFound()"
                         class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-unsa-maroon font-medium text-slate-700">
                         <option value="ACTIVO" selected>⏳ Solo Activos</option>
-                        <option value="ALL">📋 Activos y Resueltos</option>
+                        <option value="ALL">📋 Todos los estados de resolución</option>
+                        <option value="MINE_PENDING">Mis reportes en revisión / rechazados</option>
                         <option value="RESUELTO">✅ Casos Resueltos</option>
                         <option value="ARCHIVADO">📦 Mis publicaciones archivadas</option>
                     </select>
@@ -487,6 +490,7 @@
     <script src="pub/js/data.js"></script>
     <script src="pub/js/layout.js"></script>
     <script src="pub/js/lost-found.js"></script>
+    <script src="pub/js/workspace.js"></script>
 </body>
 
 </html>

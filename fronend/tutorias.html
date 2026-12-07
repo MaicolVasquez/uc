@@ -11,9 +11,11 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="pub/js/tailwind.config.js"></script>
     <link rel="stylesheet" href="pub/css/redesign.css">
+    <link rel="stylesheet" href="pub/css/upgrade.css">
+    <script src="pub/js/theme.js"></script>
 </head>
 
-<body data-page="tutoring" class="h-full text-slate-800 bg-slate-50 flex flex-col min-h-screen">
+<body data-page="tutoring" class="uc-auth-pending h-full text-slate-800 bg-slate-50 flex flex-col min-h-screen">
 
     <!-- Banner urgente + cabecera (inyectados desde pub/js/layout.js) -->
     <div id="layout-top"></div>
@@ -50,6 +52,7 @@
                     </button>
                 </div>
             </div>
+            <section class="uc-panel" id="ucTutorRequests"><h2 class="uc-h2">Solicitudes de asesoría</h2><p class="uc-sub" id="ucTutorSummary">Consultando solicitudes…</p><div class="uc-tabset"><button id="ucTutorAll" type="button" aria-pressed="true">Todas disponibles</button><button id="ucTutorCompatible" type="button" aria-pressed="false">Compatibles</button><button id="ucTutorMine" type="button" aria-pressed="false">Mis solicitudes</button><button id="ucTutorUnread" type="button" aria-pressed="false">Sin visualizar</button></div><div id="ucTutorList"></div></section>
             <div class="tutor-reco-panel space-y-4">
 
     <div class="tutor-reco-heading">
@@ -321,6 +324,7 @@
     <script src="pub/js/data.js"></script>
     <script src="pub/js/layout.js"></script>
     <script src="pub/js/tutoring.js"></script>
+    <script src="pub/js/workspace.js"></script>
 </body>
 
 </html>

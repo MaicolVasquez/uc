@@ -117,8 +117,10 @@ function initMap() {
 
     map = L.map('unsaMap', {
         zoomControl: false,
-        minZoom: 12,
-        maxZoom: 19
+        minZoom: 14,
+        maxZoom: 19,
+        maxBounds: [[-16.420,-71.542],[-16.397,-71.514]],
+        maxBoundsViscosity: 1
     }).setView([-16.406, -71.529], 14);
 
     L.tileLayer(
@@ -372,6 +374,7 @@ function refreshMapLocations() {
     renderMapMarkers(locations);
     renderLocationList(locations);
     fitMapLocations(locations);
+    renderAcademicDirectory();
 
 }
 
@@ -469,13 +472,13 @@ function updateLocationPanel(loc) {
         loc.campusName;
 
     document.getElementById('locDesc').textContent =
-        loc.desc;
+        "Ubicación orientativa del catálogo. Verifica el pabellón en el campus.";
 
     document.getElementById('locHours').textContent =
-        loc.hours || 'No especificado';
+        'Por verificar';
 
     document.getElementById('locServices').textContent =
-        loc.services || 'No especificado';
+        'Por verificar';
 
     currentMarkers.forEach(marker => {
 
@@ -561,3 +564,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 200);
 
 });
+// Directorio de programas de Admisión UNSA (consultado 07/12/2026).
+// No se inventan coordenadas de edificios: solo se enfoca el área académica.
+const UC_ACADEMIC_DIRECTORY={
+ ingenierias:['Ingeniería Sanitaria','Ingeniería Mecánica','Ingeniería Industrial','Ingeniería Ambiental','Ingeniería de Materiales','Ingeniería de Industrias Alimentarias','Ingeniería Química','Ingeniería Metalúrgica','Ingeniería Civil','Ingeniería de Minas','Ingeniería Geológica','Ingeniería Geofísica','Química','Matemáticas','Física','Arquitectura','Ingeniería Electrónica','Ingeniería de Telecomunicaciones','Ingeniería Eléctrica','Ciencia de la Computación','Ingeniería de Sistemas'],
+ sociales:['Ciencias de la Comunicación','Relaciones Industriales','Psicología','Literatura y Lingüística','Filosofía','Artes','Economía','Derecho','Turismo y Hotelería','Antropología','Trabajo Social','Sociología','Historia','Educación','Finanzas','Contabilidad','Gestión','Banca y Seguros','Marketing','Administración'],
+ biomedicas:['Agronomía','Ingeniería Pesquera','Ciencias de la Nutrición','Biología','Medicina','Enfermería']
+};
+function renderAcademicDirectory(){
+ const list=document.getElementById('ucAcademicDirectory');if(!list)return;
+ const q=normalizeMapText(document.getElementById('mapSearchInput').value).replace(/^(facultad de |escuela profesional de |escuela de )/,'');
+ const parent=list.closest('details');if(q&&parent)parent.open=true;
+ list.replaceChildren();for(const [area,names] of Object.entries(UC_ACADEMIC_DIRECTORY)){
+  if(currentCampus!=='ALL'&&currentCampus!==area)continue;
+  for(const name of names){if(q&&!normalizeMapText(name).includes(q)&&!normalizeMapText(CAMPUS_COORDS[area].name).includes(q))continue;
+   const button=document.createElement('button');button.type='button';button.className='unsa-location-item';button.textContent=name+' · '+CAMPUS_COORDS[area].name;
+   button.onclick=()=>{const c=CAMPUS_COORDS[area];map.setView([c.lat,c.lng],16);document.getElementById('ucAcademicStatus').textContent=name+': área orientativa; edificio exacto por verificar.';};list.append(button);
+  }
+ }if(!list.children.length)list.textContent='Sin coincidencias en el directorio.';
+}
