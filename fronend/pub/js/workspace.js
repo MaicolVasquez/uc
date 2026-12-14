@@ -14,13 +14,13 @@
     function renderNav() {
         const approved = objects.filter(x => x.moderationStatus === 'aprobado' && x.resolutionStatus === 'ACTIVO'); const read = approved.filter(x => viewed('objects').has(x.id)).length;
         badge('nav-lost-found', `${read} vistos · ${approved.length - read} nuevos`);
-        const all = requests.filter(x => !x.mine && x.estado === 'aprobado'); const seen = all.filter(x => viewed('tutors').has(x.id)).length;
+        const all = requests.filter(x => !x.mine && x.estado === 'aprobado' && !x.atendida); const seen = all.filter(x => viewed('tutors').has(x.id)).length;
         if (isTutor) badge('nav-tutoring', `${seen} vistos · ${all.length - seen} nuevos`);
-        const summary = $('ucTutorSummary'); if (summary) summary.textContent = isTutor ? `${all.length} solicitudes disponibles · ${seen} visualizadas · ${all.length - seen} sin visualizar (este navegador). Visualizar no equivale a atender. ${requests.length >= tutorLimit ? "Vista limitada a las primeras 200 solicitudes." : ""}` : 'Consulta tus propias solicitudes. Solo los tutores aprobados pueden ver las de otros estudiantes.';
+        const summary = $('ucTutorSummary'); if (summary) summary.textContent = isTutor ? `${all.length} pendientes · ${seen} visualizadas · ${all.length - seen} sin visualizar (este navegador). Visualizar no equivale a atender. ${requests.length >= tutorLimit ? "Vista limitada a las primeras 200 solicitudes." : ""}` : 'Consulta tus propias solicitudes. Solo los tutores aprobados pueden ver las de otros estudiantes.';
         const q = $('ucModerationLink'); if (q) { const done = queue.filter(x => viewed('moderation').has(x.id)).length; q.textContent = `Moderación · ${queue.length - done} sin ver / ${queue.length} pendientes`; }
     }
     async function refreshObjects() { try { objects = await request('/lost-found'); renderNav(); } catch (e) { console.warn('No se pudo actualizar el contador de objetos', e.message); } }
-    function metric(label, n) { const x = el('div', null, 'uc-live-metric'); x.append(el('small', label), el('strong', format(n))); return x; }
+    function metric(label, n) { const x = el('div', null, 'uc-live-metric'); x.append(el('small', label), el('strong', typeof n === 'number' ? format(n) : n)); return x; }
     async function stats() {
         const panel = $('ucStatsPanel'); if (!panel) return; try {
             const s = await request('/estadisticas'); const total = s.perdidos + s.encontrados; const keys = ['usuarios', 'perdidos', 'encontrados', 'archivados', 'resueltos', 'activos', 'actividades', 'tutores', 'asesorias']; if (!keys.every(k => Number.isInteger(s[k]) && s[k] >= 0)) throw Error('Respuesta inválida');
@@ -31,13 +31,40 @@
         } catch (e) { panel.textContent = 'No se pudieron consultar las estadísticas reales. Recarga para volver a intentar.'; console.warn(e); }
     }
     function card(title, subtitle, details, type, id) { const d = el('details', null, 'uc-review-item'); const summary = el('summary'); summary.append(el('strong', title), el('span', subtitle, 'uc-sub')); d.append(summary, el('p', details || 'Sin detalles.')); d.addEventListener('toggle', () => { if (d.open) { mark(type, id); d.dataset.viewed = 'true'; } }); d.dataset.viewed = String(viewed(type).has(id)); return d; }
+    async function atender(id, atendida) { try { await request(`/asesorias/${encodeURIComponent(id)}/atender`, 'POST', { atendida }); await tutorRequests(); } catch (e) { alert(e.message); } }
     function renderTutor() {
-        const list = $('ucTutorList'); if (!list) return; list.replaceChildren(); let filtered = requests.filter(x => tutorFilter === 'mine' ? x.mine : !x.mine && x.estado === 'aprobado' && (tutorFilter !== 'compatible' || x.compatible) && (tutorFilter !== 'unread' || !viewed('tutors').has(x.id))); if (!isTutor) filtered = requests.filter(x => x.mine);
+        const list = $('ucTutorList'); if (!list) return; list.replaceChildren();
+        const pendiente = x => !x.mine && x.estado === 'aprobado' && !x.atendida;
+        let filtered = requests.filter(x => tutorFilter === 'mine' ? x.mine : tutorFilter === 'done' ? x.atendidaPorMi : pendiente(x) && (tutorFilter !== 'compatible' || x.compatible) && (tutorFilter !== 'unread' || !viewed('tutors').has(x.id)));
+        if (!isTutor) filtered = requests.filter(x => x.mine);
         if (!filtered.length) list.append(el('p', 'No hay solicitudes para este filtro.', 'uc-sub'));
-        for (const x of filtered) { const d = card(x.course, `${x.mine ? 'Mi solicitud' : x.compatible ? 'Compatible' : 'Disponible'} · ${x.estado}`, x.details, 'tutors', x.id); if (!x.mine) { const button = el('button', 'Contactar por chat', 'uc-primary'); button.type = 'button'; button.onclick = async () => { button.disabled = true; try { const data = await request(`/asesorias/${encodeURIComponent(x.id)}/contactar`, 'POST', {}); location.href = 'cuenta.html?chat=' + encodeURIComponent(data.conversacionId); } catch (e) { alert(e.message); button.disabled = false; } }; d.append(button); } list.append(d); }
+        for (const x of filtered) {
+            const d = card(x.course, `${x.mine ? 'Mi solicitud' : x.compatible ? 'Compatible' : 'Disponible'} · ${x.atendida ? 'atendida' : x.estado}`, x.details, 'tutors', x.id);
+            if (!x.mine && !x.atendida) {
+                const chat = el('button', 'Contactar por chat', 'uc-primary'); chat.type = 'button';
+                chat.onclick = async () => { chat.disabled = true; try { const data = await request(`/asesorias/${encodeURIComponent(x.id)}/contactar`, 'POST', {}); location.href = 'cuenta.html?chat=' + encodeURIComponent(data.conversacionId); } catch (e) { alert(e.message); chat.disabled = false; } };
+                const done = el('button', 'Marcar atendida', 'uc-secondary'); done.type = 'button';
+                done.onclick = () => { done.disabled = true; atender(x.id, true); };
+                d.append(chat, done);
+            }
+            if (x.atendidaPorMi) { const undo = el('button', 'Deshacer', 'uc-secondary'); undo.type = 'button'; undo.onclick = () => { undo.disabled = true; atender(x.id, false); }; d.append(undo); }
+            list.append(d);
+        }
         renderNav();
     }
-    async function tutorRequests() { try { const d = await request('/asesorias'); requests = d.solicitudes || []; isTutor = !!d.esTutor; tutorLimit = d.limite || 200; renderTutor(); } catch (e) { if ($('ucTutorSummary')) $('ucTutorSummary').textContent = 'No se pudieron cargar las solicitudes.'; console.warn(e); } }
+    // Dashboard del trabajo de tutoría (solo tutores aprobados)
+    async function metricas() {
+        const anchor = $('ucTutorSummary'); if (!isTutor || !anchor) return;
+        try {
+            const m = await request('/tutorias/metricas'); let box = $('ucTutorDash'); if (!box) { box = el('div'); box.id = 'ucTutorDash'; anchor.after(box); }
+            const tiempo = h => h == null ? '—' : h < 48 ? `${format(h)} h` : `${format(Math.round(h / 2.4) / 10)} d`;
+            const grid = el('div', null, 'uc-live-grid'); for (const [l, v] of [['Pendientes', m.pendientes], ['Atendidas', m.atendidas], ['Atendidas por mí', m.mias], ['Tiempo medio de atención', tiempo(m.horasMedia)], ['Mi tiempo medio', tiempo(m.horasMediaMias)]]) grid.append(metric(l, v));
+            const sec = el('section', null, 'uc-live-chart'); sec.append(el('h3', 'Solicitudes atendidas · últimos seis meses')); const bars = el('div', null, 'uc-live-bars'); const max = Math.max(1, ...m.meses.map(x => x.cantidad));
+            for (const x of m.meses) { const col = el('div', null, 'uc-live-bar'), bar = el('i'), track = el('div', null, 'uc-live-track'); bar.style.height = `${x.cantidad / max * 100}%`; track.append(bar); col.append(el('b', format(x.cantidad)), track, el('small', x.mes)); bars.append(col); }
+            sec.append(bars); const charts = el('div', null, 'uc-live-charts'); charts.append(sec); box.replaceChildren(grid, charts);
+        } catch (e) { console.warn('No se pudieron cargar las métricas de tutoría', e.message); }
+    }
+    async function tutorRequests() { try { const d = await request('/asesorias'); requests = d.solicitudes || []; isTutor = !!d.esTutor; tutorLimit = d.limite || 200; renderTutor(); metricas(); } catch (e) { if ($('ucTutorSummary')) $('ucTutorSummary').textContent = 'No se pudieron cargar las solicitudes.'; console.warn(e); } }
     window.ucLoadTutorRequests = tutorRequests;
     const puedeModerar = () => ['admin', 'moderador'].includes(user?.rol);
     async function moderation() {
@@ -52,7 +79,7 @@
     function calendar(event) { const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//UNSA Conecta//Agenda//ES', 'BEGIN:VEVENT', `UID:${event.id}@unsaconecta.local`, `DTSTAMP:${icsDate(Date.now())}`, `DTSTART:${icsDate(event.startAt)}`, `DTEND:${icsDate(event.endAt)}`, `SUMMARY:${icsEscape(event.title)}`, `LOCATION:${icsEscape(event.location)}`, 'END:VEVENT', 'END:VCALENDAR']; const url = URL.createObjectURL(new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' })); const a = el('a'); a.href = url; a.download = 'unsa-conecta-actividad.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
     async function agenda() { const box = $('ucAgendaList'); if (!box) return; try { const events = await request('/huecos'); const future = events.filter(e => (e.mine || e.joinedByMe) && e.startAt && e.endAt && Date.parse(e.endAt) > Date.now()).sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt)); box.replaceChildren(); if (!future.length) box.append(el('p', 'No tienes actividades con fecha programada.', 'uc-sub')); for (const e of future) { const row = el('div', null, 'uc-review-item'); row.append(el('strong', e.title), el('p', new Date(e.startAt).toLocaleString('es-PE', { timeZone: 'America/Lima' }) + ' · ' + e.location, 'uc-sub')); const b = el('button', 'Exportar al calendario (.ics)', 'uc-secondary'); b.onclick = () => calendar(e); row.append(b); box.append(row); } } catch (e) { box.textContent = 'No se pudo cargar tu agenda.'; } }
     async function init() {
-        const resumen = stats(); if (typeof sessionReady === 'undefined') return; user = await sessionReady; if (!user) return; if (document.body.dataset.page === 'cuenta' && new URLSearchParams(location.search).has('next') && typeof obtenerDestinoLogin === 'function') { const target = obtenerDestinoLogin(); if (target !== location.pathname.split('/').pop() + location.search) location.replace(target); return; } settings(); for (const [id, filter] of [['ucTutorAll', 'all'], ['ucTutorCompatible', 'compatible'], ['ucTutorMine', 'mine'], ['ucTutorUnread', 'unread']]) if ($(id)) $(id).onclick = () => { tutorFilter = filter; for (const b of document.querySelectorAll('#ucTutorRequests .uc-tabset button')) b.setAttribute('aria-pressed', String(b.id === id)); renderTutor(); };
+        const resumen = stats(); if (typeof sessionReady === 'undefined') return; user = await sessionReady; if (!user) return; if (document.body.dataset.page === 'cuenta' && new URLSearchParams(location.search).has('next') && typeof obtenerDestinoLogin === 'function') { const target = obtenerDestinoLogin(); if (target !== location.pathname.split('/').pop() + location.search) location.replace(target); return; } settings(); const tabs = document.querySelector('#ucTutorRequests .uc-tabset'); if (tabs && !$('ucTutorDone')) { const b = el('button', 'Atendidas por mí'); b.id = 'ucTutorDone'; b.type = 'button'; b.setAttribute('aria-pressed', 'false'); tabs.append(b); } for (const [id, filter] of [['ucTutorAll', 'all'], ['ucTutorCompatible', 'compatible'], ['ucTutorMine', 'mine'], ['ucTutorUnread', 'unread'], ['ucTutorDone', 'done']]) if ($(id)) $(id).onclick = () => { tutorFilter = filter; for (const b of document.querySelectorAll('#ucTutorRequests .uc-tabset button')) b.setAttribute('aria-pressed', String(b.id === id)); renderTutor(); };
         if (puedeModerar()) { const nav = document.querySelector('.uc-sidebar nav'); if (nav) { const a = el('a', 'Moderación', 'nav-btn'); a.id = 'ucModerationLink'; a.href = 'dashboard.html#ucModeration'; nav.append(a); } const mobile = $('mobileMenu'); if (mobile) { const a = el('a', 'Moderación', 'w-full px-3 py-2.5'); a.href = 'dashboard.html#ucModeration'; mobile.append(a); } } await Promise.allSettled([resumen, refreshObjects(), tutorRequests(), moderation(), agenda()]); if (location.hash === '#ucModeration') $('ucModeration')?.scrollIntoView(); window.addEventListener('storage', renderNav); setInterval(() => { if (!document.hidden) { refreshObjects(); if (!$('ucTutorList')?.querySelector('details[open]')) tutorRequests(); if (puedeModerar() && !$('ucModerationList')?.querySelector('details[open]')) moderation(); } }, 60000);
     }
     init().catch(console.error);
