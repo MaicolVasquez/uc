@@ -21,6 +21,9 @@ app.use(cookieSession({
     maxAge: 1000 * 60 * 60 * 2
 }));
 
+app.get('/api/captcha', (req, res) => res.json({
+    siteKey: process.env.CAPTCHA_ENABLED === 'true' ? process.env.TURNSTILE_SITE_KEY : null
+}));
 app.use('/api', authRoutes);
 app.use('/api', apiRoutes);
 app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta no encontrada.' }));

@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="pub/css/redesign.css">
     <link rel="stylesheet" href="pub/css/upgrade.css">
     <script src="pub/js/theme.js"></script>
+    <script src="pub/js/captcha.js"></script>
 </head>
 
 <body data-page="lost-found" class="uc-auth-pending h-full text-slate-800 bg-slate-50 flex flex-col min-h-screen">
@@ -37,12 +38,12 @@
                             COMUNIDAD AGUSTINA
                         </span>
                         <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight">
-    Objetos perdidos y encontrados
-</h1>
+                            Objetos perdidos y encontrados
+                        </h1>
                         <p class="text-slate-200 text-sm mt-2 max-w-2xl">
-    Recupera tus pertenencias o ayuda a otro agustino
-    a encontrar lo que perdió dentro del campus.
-</p>
+                            Recupera tus pertenencias o ayuda a otro agustino
+                            a encontrar lo que perdió dentro del campus.
+                        </p>
                     </div>
                     <button id="reportar-objeto" onclick="openModal('lostFoundModal')"
                         class="bg-unsa-gold hover:bg-unsa-goldhover text-unsa-slate font-bold px-5 py-3 rounded-xl shadow-lg transition-transform hover:scale-105 flex items-center gap-2 whitespace-nowrap">
@@ -52,16 +53,15 @@
             </div>
 
             <!-- Search and Filter Controls -->
-            <div
-    class="lf-filter-panel bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col gap-4">
-    <div>
-    <h2 class="text-base font-extrabold text-slate-900">
-        Encuentra lo que buscas
-    </h2>
-    <p class="text-xs text-slate-500 mt-1">
-        Utiliza los filtros para encontrar una publicación.
-    </p>
-</div>
+            <div class="lf-filter-panel bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col gap-4">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">
+                        Encuentra lo que buscas
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-1">
+                        Utiliza los filtros para encontrar una publicación.
+                    </p>
+                </div>
                 <div class="relative w-full">
                     <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
                     <input type="text" id="lfSearch" oninput="filterLostFound()"
@@ -72,9 +72,12 @@
                     <!-- Status Filter -->
                     <input type="hidden" id="lfStatusFilter" value="PERDIDO">
                     <div class="uc-tabset" role="group" aria-label="Tipo de objeto">
-                        <button type="button" data-lf-tab="PERDIDO" aria-pressed="true" onclick="setLfStatus('PERDIDO')">Perdidos</button>
-                        <button type="button" data-lf-tab="ENCONTRADO" aria-pressed="false" onclick="setLfStatus('ENCONTRADO')">Encontrados</button>
-                        <button type="button" data-lf-tab="ALL" aria-pressed="false" onclick="setLfStatus('ALL')">Todos</button>
+                        <button type="button" data-lf-tab="PERDIDO" aria-pressed="true"
+                            onclick="setLfStatus('PERDIDO')">Perdidos</button>
+                        <button type="button" data-lf-tab="ENCONTRADO" aria-pressed="false"
+                            onclick="setLfStatus('ENCONTRADO')">Encontrados</button>
+                        <button type="button" data-lf-tab="ALL" aria-pressed="false"
+                            onclick="setLfStatus('ALL')">Todos</button>
                     </div>
                     <!-- Resolution Filter -->
                     <select id="lfResolutionFilter" onchange="filterLostFound()"
@@ -133,33 +136,29 @@
             </div>
 
             <!-- Resultados de búsqueda -->
-<div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
 
-    <div>
-        <h2 class="text-lg font-extrabold text-slate-900">
-            Publicaciones
-        </h2>
+                <div>
+                    <h2 class="text-lg font-extrabold text-slate-900">
+                        Publicaciones
+                    </h2>
 
-        <p id="lfResultsCount"
-            class="text-xs text-slate-500 mt-1"
-            aria-live="polite">
-            Cargando publicaciones...
-        </p>
-    </div>
+                    <p id="lfResultsCount" class="text-xs text-slate-500 mt-1" aria-live="polite">
+                        Cargando publicaciones...
+                    </p>
+                </div>
 
-    <button type="button"
-        onclick="resetLfFilters()"
-        class="uc-secondary">
+                <button type="button" onclick="resetLfFilters()" class="uc-secondary">
 
-        <i class="fa-solid fa-rotate-left"></i>
-        Limpiar filtros
+                    <i class="fa-solid fa-rotate-left"></i>
+                    Limpiar filtros
 
-    </button>
+                </button>
 
-</div>
+            </div>
 
-<!-- Grid Display -->
-<div id="lostFoundGrid" class="lf-grid">
+            <!-- Grid Display -->
+            <div id="lostFoundGrid" class="lf-grid">
                 <!-- Dynamic cards populated by JS -->
             </div>
         </section>

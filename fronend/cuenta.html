@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="pub/css/cuenta.css">
     <link rel="stylesheet" href="pub/css/upgrade.css">
     <script src="pub/js/theme.js"></script>
+    <script src="pub/js/captcha.js"></script>
 </head>
 
 <body data-page="cuenta" class="h-full text-slate-800 bg-slate-50 flex flex-col min-h-screen">
@@ -32,719 +33,681 @@
             <!-- Formularios (sin sesión) -->
             <div id="authForms" class="hidden uc-auth-shell">
 
-    <!-- Presentacion de la plataforma -->
+                <!-- Presentacion de la plataforma -->
 
-    <aside class="uc-auth-intro">
+                <aside class="uc-auth-intro">
 
-        <a href="home.html" class="uc-auth-brand">
+                    <a href="home.html" class="uc-auth-brand">
 
-            <span class="uc-auth-logo">U</span>
+                        <span class="uc-auth-logo">U</span>
 
-            <span>
-                UNSA
-                <small>CONECTA</small>
-            </span>
+                        <span>
+                            UNSA
+                            <small>CONECTA</small>
+                        </span>
 
-        </a>
+                    </a>
 
-        <div class="uc-auth-presentation">
+                    <div class="uc-auth-presentation">
 
-            <p class="uc-auth-kicker">
-                TU COMUNIDAD UNIVERSITARIA
-            </p>
-
-            <h1>
-                Tu campus,<br>
-                más cerca.
-            </h1>
-
-            <p>
-                Una comunidad. Nuevas oportunidades.
-                Una mejor experiencia universitaria.
-            </p>
-
-            <ul class="uc-auth-benefits">
-
-                <li>
-                    <i class="fa-solid fa-box-open"></i>
-                    Recupera tus pertenencias
-                </li>
-
-                <li>
-                    <i class="fa-solid fa-graduation-cap"></i>
-                    Aprende con otros estudiantes
-                </li>
-
-                <li>
-                    <i class="fa-solid fa-mug-hot"></i>
-                    Aprovecha tus horas libres
-                </li>
-
-                <li>
-                    <i class="fa-regular fa-comments"></i>
-                    Conecta con tu comunidad
-                </li>
-
-            </ul>
-
-        </div>
-
-        <p class="uc-auth-footnote">
-            Creado para la comunidad agustina.
-        </p>
-
-    </aside>
-
-    <!-- Formularios de acceso -->
-
-    <div class="uc-auth-content">
-
-        <div class="uc-auth-heading">
-
-            <p class="uc-kicker">
-                BIENVENIDO
-            </p>
-
-            <h2>Tu cuenta UNSA Conecta</h2>
-
-            <p>
-                Ingresa o crea una cuenta para continuar
-                a tu espacio universitario.
-            </p>
-
-        </div>
-
-                <div class="uc-auth-tabs flex border-b border-slate-200">
-                    <button id="tabLogin" type="button" onclick="showAuthTab('login')"
-                        class="flex-1 py-3 text-sm font-semibold text-slate-500 hover:text-unsa-maroon transition-colors">Iniciar
-                        sesión</button>
-                    <button id="tabRegister" type="button" onclick="showAuthTab('register')"
-                        class="flex-1 py-3 text-sm font-semibold text-slate-500 hover:text-unsa-maroon transition-colors">Crear
-                        cuenta</button>
-                </div>
-
-                <div id="authError" role="alert"
-                    class="hidden mx-6 mt-5 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-lg px-3 py-2">
-                </div>
-
-                <!-- Login -->
-                <form id="loginForm" onsubmit="handleLogin(event)" class="p-6 space-y-4">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1" for="loginEmail">Correo
-                            electrónico</label>
-                        <input type="email" id="loginEmail" required autocomplete="email"
-                            placeholder="tucorreo@unsa.edu.pe"
-                            class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-unsa-gold">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1"
-                            for="loginPassword">Contraseña</label>
-                        <div class="uc-password-wrap">
-
-    <input type="password"
-        id="loginPassword"
-        required
-        autocomplete="current-password"
-        class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-unsa-gold">
-
-    <button type="button"
-        class="uc-password-toggle"
-        data-password-target="loginPassword"
-        aria-label="Mostrar contraseña"
-        aria-pressed="false">
-
-        <i class="fa-regular fa-eye"></i>
-
-    </button>
-
-</div>
-                    </div>
-                    <button type="submit"
-                        class="w-full bg-unsa-maroon hover:bg-unsa-dark text-white font-bold py-2.5 rounded-xl text-sm transition-colors">
-                        Ingresar
-                    </button>
-                </form>
-
-                <!-- Registro -->
-                <form id="registerForm" onsubmit="handleRegister(event)" class="hidden p-6 space-y-4">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1" for="regName">Nombre
-                            (opcional)</label>
-                        <input type="text" id="regName" autocomplete="name" placeholder="Diego Quispe"
-                            class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-unsa-gold">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1" for="regEmail">Correo
-                            electrónico</label>
-                        <input type="email" id="regEmail" required autocomplete="email"
-                            placeholder="tucorreo@unsa.edu.pe"
-                            class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-unsa-gold">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1" for="regPassword">Contraseña (mín. 6
-                            caracteres)</label>
-                        <div class="uc-password-wrap">
-
-    <input type="password"
-        id="regPassword"
-        required
-        minlength="6"
-        autocomplete="new-password"
-        class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-unsa-gold">
-
-    <button type="button"
-        class="uc-password-toggle"
-        data-password-target="regPassword"
-        aria-label="Mostrar contraseña"
-        aria-pressed="false">
-
-        <i class="fa-regular fa-eye"></i>
-
-    </button>
-
-</div>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1" for="regPassword2">Repetir
-                            contraseña</label>
-                        <div class="uc-password-wrap">
-
-    <input type="password"
-        id="regPassword2"
-        required
-        minlength="6"
-        autocomplete="new-password"
-        class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-unsa-gold">
-
-    <button type="button"
-        class="uc-password-toggle"
-        data-password-target="regPassword2"
-        aria-label="Mostrar contraseña"
-        aria-pressed="false">
-
-        <i class="fa-regular fa-eye"></i>
-
-    </button>
-
-</div>
-                    </div>
-                    <button type="submit"
-    class="w-full bg-unsa-maroon hover:bg-unsa-dark text-white font-bold py-2.5 rounded-xl text-sm transition-colors">
-
-    Crear cuenta
-
-</button>
-                                </form>
-
-                <a href="home.html" class="uc-auth-return">
-
-                    <i class="fa-solid fa-arrow-left"></i>
-                    Volver a la portada pública
-
-                </a>
-
-            </div> <!-- FIN UC-AUTH-CONTENT -->
-
-        </div> <!-- FIN AUTHFORMS -->
-
-        <!-- Perfil (con sesión) -->
-            
-<!-- Perfil rediseñado -->
-<div id="profileCard" class="hidden w-full">
-
-    <div class="uc-account-grid">
-
-        <!-- PANEL IZQUIERDO: MENSAJES -->
-<aside class="uc-chat-sidebar lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)]">
-
-            <div class="p-5 border-b border-slate-100">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h2 class="text-lg font-extrabold text-slate-800">
-                            <i class="fa-solid fa-comments text-unsa-maroon mr-2"></i>
-                            Mensajes
-                        </h2>
-                        <p class="text-xs text-slate-500 mt-1">
-                            Tus conversaciones universitarias
+                        <p class="uc-auth-kicker">
+                            TU COMUNIDAD UNIVERSITARIA
                         </p>
+
+                        <h1>
+                            Tu campus,<br>
+                            más cerca.
+                        </h1>
+
+                        <p>
+                            Una comunidad. Nuevas oportunidades.
+                            Una mejor experiencia universitaria.
+                        </p>
+
+                        <ul class="uc-auth-benefits">
+
+                            <li>
+                                <i class="fa-solid fa-box-open"></i>
+                                Recupera tus pertenencias
+                            </li>
+
+                            <li>
+                                <i class="fa-solid fa-graduation-cap"></i>
+                                Aprende con otros estudiantes
+                            </li>
+
+                            <li>
+                                <i class="fa-solid fa-mug-hot"></i>
+                                Aprovecha tus horas libres
+                            </li>
+
+                            <li>
+                                <i class="fa-regular fa-comments"></i>
+                                Conecta con tu comunidad
+                            </li>
+
+                        </ul>
+
                     </div>
-                    <span
-    id="conversationCount"
-    class="text-xs font-bold text-slate-400"
-    aria-live="polite">
-    Cargando...
-</span>
-                </div>
-            </div>
 
-            <div class="p-4 min-h-0 flex-1 overflow-y-auto">
-
-
-<div class="p-4">
-
-    <label for="chatSearch"
-        class="block text-xs font-bold text-slate-600 mb-2">
-        Buscar estudiantes
-    </label>
-
-    <div class="relative">
-
-        <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400"></i>
-
-        <input
-            type="search"
-            id="chatSearch"
-            maxlength="60"
-            autocomplete="off"
-            placeholder="Buscar por nombre..."
-            class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-unsa-gold focus:outline-none">
-
-    </div>
-
-    <p id="studentSearchStatus"
-        class="text-[11px] text-slate-400 mt-2"
-        aria-live="polite">
-        Escribe al menos 2 caracteres para buscar.
-    </p>
-
-    <!-- Resultados de estudiantes -->
-    <div id="studentSearchResults"
-        class="mt-3 space-y-2 max-h-72 overflow-y-auto">
-    </div>
-
-    <!-- Estudiante seleccionado -->
-    <div id="selectedStudentNotice"
-        class="hidden mt-3 p-3 rounded-xl bg-red-50 border border-red-100">
-
-        <p class="text-xs font-bold text-unsa-maroon">
-            <i class="fa-solid fa-user-check mr-1"></i>
-            Estudiante seleccionado
-        </p>
-
-        <p id="selectedStudentName"
-            class="text-sm text-slate-700 mt-1">
-        </p>
-
-    </div>
-
-</div>
-
-
-                <div class="mt-7">
-
-                    <h3 class="text-xs uppercase tracking-wider font-bold text-slate-400 mb-4">
-                        Conversaciones recientes
-                    </h3>
-
-                    <div id="conversationList"
-    class="min-h-[180px] space-y-2">
-
-    <div class="text-center py-10">
-
-        <i class="fa-regular fa-message text-2xl text-slate-300"></i>
-
-        <p class="text-sm font-bold text-slate-600 mt-3">
-            Todavía no tienes conversaciones
-        </p>
-
-        <p class="text-xs text-slate-400 mt-1">
-            Busca estudiantes para comenzar a conversar.
-        </p>
-
-    </div>
-
-</div>
-
-                </div>
-
-            </div>
-
-            <div class="p-4 bg-slate-50 border-t border-slate-100">
-                <div class="flex items-start gap-2">
-                    <i class="fa-solid fa-shield-halved text-unsa-maroon mt-1"></i>
-                    <p class="text-[11px] text-slate-500 leading-relaxed">
-                        Tus conversaciones serán privadas y estarán
-                        disponibles únicamente para sus participantes.
+                    <p class="uc-auth-footnote">
+                        Creado para la comunidad agustina.
                     </p>
-                </div>
-            </div>
 
-        </aside>
+                </aside>
 
+                <!-- Formularios de acceso -->
 
-        <!-- PANEL DERECHO: PERFIL Y ACTIVIDAD -->
-        <div class="min-w-0 space-y-7">
+                <div class="uc-auth-content">
 
-    <div id="profileOverview" class="space-y-6">
-        <div class="uc-profile-page-heading">
+                    <div class="uc-auth-heading">
 
-    <div>
+                        <p class="uc-kicker">
+                            BIENVENIDO
+                        </p>
 
-        <p class="uc-kicker">
-            TU ESPACIO PERSONAL
-        </p>
+                        <h2>Tu cuenta UNSA Conecta</h2>
 
-        <h2>Mi perfil</h2>
+                        <p>
+                            Ingresa o crea una cuenta para continuar
+                            a tu espacio universitario.
+                        </p>
 
-        <p>
-            Consulta tu cuenta y tu participación
-            en UNSA Conecta.
-        </p>
+                    </div>
 
-    </div>
+                    <div class="uc-auth-tabs flex border-b border-slate-200">
+                        <button id="tabLogin" type="button" onclick="showAuthTab('login')"
+                            class="flex-1 py-3 text-sm font-semibold text-slate-500 hover:text-unsa-maroon transition-colors">Iniciar
+                            sesión</button>
+                        <button id="tabRegister" type="button" onclick="showAuthTab('register')"
+                            class="flex-1 py-3 text-sm font-semibold text-slate-500 hover:text-unsa-maroon transition-colors">Crear
+                            cuenta</button>
+                    </div>
 
-    <a href="cuenta.html?mensajes=1"
-        class="uc-secondary">
+                    <div id="authError" role="alert"
+                        class="hidden mx-6 mt-5 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-lg px-3 py-2">
+                    </div>
 
-        <i class="fa-regular fa-comments"></i>
-        Mis mensajes
+                    <!-- Login -->
+                    <form id="loginForm" onsubmit="handleLogin(event)" class="p-6 space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1" for="loginEmail">Correo
+                                electrónico</label>
+                            <input type="email" id="loginEmail" required autocomplete="email"
+                                placeholder="tucorreo@unsa.edu.pe"
+                                class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-unsa-gold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1"
+                                for="loginPassword">Contraseña</label>
+                            <div class="uc-password-wrap">
 
-    </a>
+                                <input type="password" id="loginPassword" required autocomplete="current-password"
+                                    class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-unsa-gold">
 
-</div>
-            <!-- ENCABEZADO DEL PERFIL -->
-            <section class="uc-profile-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                                <button type="button" class="uc-password-toggle" data-password-target="loginPassword"
+                                    aria-label="Mostrar contraseña" aria-pressed="false">
 
-    <div class="uc-profile-hero">
+                                    <i class="fa-regular fa-eye"></i>
 
-                    <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
+                                </button>
 
-                        <div id="profileInitial"
-    class="uc-profile-avatar">
-                            U
+                            </div>
+                        </div>
+                        <button type="submit"
+                            class="w-full bg-unsa-maroon hover:bg-unsa-dark text-white font-bold py-2.5 rounded-xl text-sm transition-colors">
+                            Ingresar
+                        </button>
+                    </form>
+
+                    <!-- Registro -->
+                    <form id="registerForm" onsubmit="handleRegister(event)" class="hidden p-6 space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1" for="regName">Nombre
+                                (opcional)</label>
+                            <input type="text" id="regName" autocomplete="name" placeholder="Diego Quispe"
+                                class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-unsa-gold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1" for="regEmail">Correo
+                                electrónico</label>
+                            <input type="email" id="regEmail" required autocomplete="email"
+                                placeholder="tucorreo@unsa.edu.pe"
+                                class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-unsa-gold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1" for="regPassword">Contraseña
+                                (mín. 6
+                                caracteres)</label>
+                            <div class="uc-password-wrap">
+
+                                <input type="password" id="regPassword" required minlength="6"
+                                    autocomplete="new-password"
+                                    class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-unsa-gold">
+
+                                <button type="button" class="uc-password-toggle" data-password-target="regPassword"
+                                    aria-label="Mostrar contraseña" aria-pressed="false">
+
+                                    <i class="fa-regular fa-eye"></i>
+
+                                </button>
+
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1" for="regPassword2">Repetir
+                                contraseña</label>
+                            <div class="uc-password-wrap">
+
+                                <input type="password" id="regPassword2" required minlength="6"
+                                    autocomplete="new-password"
+                                    class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-unsa-gold">
+
+                                <button type="button" class="uc-password-toggle" data-password-target="regPassword2"
+                                    aria-label="Mostrar contraseña" aria-pressed="false">
+
+                                    <i class="fa-regular fa-eye"></i>
+
+                                </button>
+
+                            </div>
+                        </div>
+                        <button type="submit"
+                            class="w-full bg-unsa-maroon hover:bg-unsa-dark text-white font-bold py-2.5 rounded-xl text-sm transition-colors">
+
+                            Crear cuenta
+
+                        </button>
+                    </form>
+
+                    <a href="home.html" class="uc-auth-return">
+
+                        <i class="fa-solid fa-arrow-left"></i>
+                        Volver a la portada pública
+
+                    </a>
+
+                </div> <!-- FIN UC-AUTH-CONTENT -->
+
+            </div> <!-- FIN AUTHFORMS -->
+
+            <!-- Perfil (con sesión) -->
+
+            <!-- Perfil rediseñado -->
+            <div id="profileCard" class="hidden w-full">
+
+                <div class="uc-account-grid">
+
+                    <!-- PANEL IZQUIERDO: MENSAJES -->
+                    <aside class="uc-chat-sidebar lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)]">
+
+                        <div class="p-5 border-b border-slate-100">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <h2 class="text-lg font-extrabold text-slate-800">
+                                        <i class="fa-solid fa-comments text-unsa-maroon mr-2"></i>
+                                        Mensajes
+                                    </h2>
+                                    <p class="text-xs text-slate-500 mt-1">
+                                        Tus conversaciones universitarias
+                                    </p>
+                                </div>
+                                <span id="conversationCount" class="text-xs font-bold text-slate-400"
+                                    aria-live="polite">
+                                    Cargando...
+                                </span>
+                            </div>
                         </div>
 
-                        <div class="text-center sm:text-left flex-1 min-w-0">
+                        <div class="p-4 min-h-0 flex-1 overflow-y-auto">
 
-                            <span class="text-xs text-white/80 font-bold uppercase tracking-wider">
-                                Mi perfil universitario
-                            </span>
 
-                            <h1 id="profileName"
-                                class="text-2xl font-extrabold mt-1 break-words">
-                                —
-                            </h1>
+                            <div class="p-4">
 
-                            <p id="profileEmail"
-                                class="text-sm text-white/90 mt-2 break-all">
-                                —
-                            </p>
+                                <label for="chatSearch" class="block text-xs font-bold text-slate-600 mb-2">
+                                    Buscar estudiantes
+                                </label>
 
-                            <div class="mt-3">
-                                <span id="profileRole"
-                                    class="inline-flex bg-white/15 border border-white/20 rounded-full px-3 py-1 text-xs font-bold">
-                                    Estudiante
-                                </span>
+                                <div class="relative">
+
+                                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400"></i>
+
+                                    <input type="search" id="chatSearch" maxlength="60" autocomplete="off"
+                                        placeholder="Buscar por nombre..."
+                                        class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-unsa-gold focus:outline-none">
+
+                                </div>
+
+                                <p id="studentSearchStatus" class="text-[11px] text-slate-400 mt-2" aria-live="polite">
+                                    Escribe al menos 2 caracteres para buscar.
+                                </p>
+
+                                <!-- Resultados de estudiantes -->
+                                <div id="studentSearchResults" class="mt-3 space-y-2 max-h-72 overflow-y-auto">
+                                </div>
+
+                                <!-- Estudiante seleccionado -->
+                                <div id="selectedStudentNotice"
+                                    class="hidden mt-3 p-3 rounded-xl bg-red-50 border border-red-100">
+
+                                    <p class="text-xs font-bold text-unsa-maroon">
+                                        <i class="fa-solid fa-user-check mr-1"></i>
+                                        Estudiante seleccionado
+                                    </p>
+
+                                    <p id="selectedStudentName" class="text-sm text-slate-700 mt-1">
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+
+                            <div class="mt-7">
+
+                                <h3 class="text-xs uppercase tracking-wider font-bold text-slate-400 mb-4">
+                                    Conversaciones recientes
+                                </h3>
+
+                                <div id="conversationList" class="min-h-[180px] space-y-2">
+
+                                    <div class="text-center py-10">
+
+                                        <i class="fa-regular fa-message text-2xl text-slate-300"></i>
+
+                                        <p class="text-sm font-bold text-slate-600 mt-3">
+                                            Todavía no tienes conversaciones
+                                        </p>
+
+                                        <p class="text-xs text-slate-400 mt-1">
+                                            Busca estudiantes para comenzar a conversar.
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
                             </div>
 
                         </div>
 
-                    </div>
-
-                </div>
-
-                <!-- INFORMACIÓN DE LA CUENTA -->
-                <div class="uc-profile-details grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-                    <div class="bg-slate-50 rounded-xl p-4">
-                        <div class="flex items-center gap-2 text-slate-400 text-xs font-semibold">
-                            <i class="fa-solid fa-fingerprint"></i>
-                            Identificador de usuario
+                        <div class="p-4 bg-slate-50 border-t border-slate-100">
+                            <div class="flex items-start gap-2">
+                                <i class="fa-solid fa-shield-halved text-unsa-maroon mt-1"></i>
+                                <p class="text-[11px] text-slate-500 leading-relaxed">
+                                    Tus conversaciones serán privadas y estarán
+                                    disponibles únicamente para sus participantes.
+                                </p>
+                            </div>
                         </div>
 
-                        <p id="profileId"
-                            class="font-mono text-sm font-bold text-slate-700 mt-2 break-all">
-                            —
-                        </p>
-                    </div>
-
-                    <div class="bg-slate-50 rounded-xl p-4">
-                        <div class="flex items-center gap-2 text-slate-400 text-xs font-semibold">
-                            <i class="fa-regular fa-calendar"></i>
-                            Fecha de registro
-                        </div>
-
-                        <p id="profileDate"
-                            class="font-bold text-sm text-slate-700 mt-2">
-                            —
-                        </p>
-                    </div>
-
-                </div>
-
-            </section>
+                    </aside>
 
 
-            <!-- CONFIGURACIÓN DEL PERFIL -->
+                    <!-- PANEL DERECHO: PERFIL Y ACTIVIDAD -->
+                    <div class="min-w-0 space-y-7">
+
+                        <div id="profileOverview" class="space-y-6">
+                            <div class="uc-profile-page-heading">
+
+                                <div>
+
+                                    <p class="uc-kicker">
+                                        TU ESPACIO PERSONAL
+                                    </p>
+
+                                    <h2>Mi perfil</h2>
+
+                                    <p>
+                                        Consulta tu cuenta y tu participación
+                                        en UNSA Conecta.
+                                    </p>
+
+                                </div>
+
+                                <a href="cuenta.html?mensajes=1" class="uc-secondary">
+
+                                    <i class="fa-regular fa-comments"></i>
+                                    Mis mensajes
+
+                                </a>
+
+                            </div>
+                            <!-- ENCABEZADO DEL PERFIL -->
+                            <section
+                                class="uc-profile-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+
+                                <div class="uc-profile-hero">
+
+                                    <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
+
+                                        <div id="profileInitial" class="uc-profile-avatar">
+                                            U
+                                        </div>
+
+                                        <div class="text-center sm:text-left flex-1 min-w-0">
+
+                                            <span class="text-xs text-white/80 font-bold uppercase tracking-wider">
+                                                Mi perfil universitario
+                                            </span>
+
+                                            <h1 id="profileName" class="text-2xl font-extrabold mt-1 break-words">
+                                                —
+                                            </h1>
+
+                                            <p id="profileEmail" class="text-sm text-white/90 mt-2 break-all">
+                                                —
+                                            </p>
+
+                                            <div class="mt-3">
+                                                <span id="profileRole"
+                                                    class="inline-flex bg-white/15 border border-white/20 rounded-full px-3 py-1 text-xs font-bold">
+                                                    Estudiante
+                                                </span>
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                                <!-- INFORMACIÓN DE LA CUENTA -->
+                                <div class="uc-profile-details grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+                                    <div class="bg-slate-50 rounded-xl p-4">
+                                        <div class="flex items-center gap-2 text-slate-400 text-xs font-semibold">
+                                            <i class="fa-solid fa-fingerprint"></i>
+                                            Identificador de usuario
+                                        </div>
+
+                                        <p id="profileId"
+                                            class="font-mono text-sm font-bold text-slate-700 mt-2 break-all">
+                                            —
+                                        </p>
+                                    </div>
+
+                                    <div class="bg-slate-50 rounded-xl p-4">
+                                        <div class="flex items-center gap-2 text-slate-400 text-xs font-semibold">
+                                            <i class="fa-regular fa-calendar"></i>
+                                            Fecha de registro
+                                        </div>
+
+                                        <p id="profileDate" class="font-bold text-sm text-slate-700 mt-2">
+                                            —
+                                        </p>
+                                    </div>
+
+                                </div>
+
+                            </section>
+
+
+                            <!-- CONFIGURACIÓN DEL PERFIL -->
                             <section class="uc-panel uc-settings" aria-labelledby="ucSettingsTitle">
                                 <h2 id="ucSettingsTitle" class="uc-h2">Configuración personal</h2>
-                                <form id="ucNameForm"><label for="ucNameInput">Nombre visible</label><input id="ucNameInput" minlength="2" maxlength="100" required><button class="uc-primary" type="submit">Guardar nombre</button></form>
-                                <label for="ucThemeSelect">Apariencia en este dispositivo</label><select id="ucThemeSelect"><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select>
+                                <form id="ucNameForm"><label for="ucNameInput">Nombre visible</label><input
+                                        id="ucNameInput" minlength="2" maxlength="100" required><button
+                                        class="uc-primary" type="submit">Guardar nombre</button></form>
+                                <label for="ucThemeSelect">Apariencia en este dispositivo</label><select
+                                    id="ucThemeSelect">
+                                    <option value="system">Sistema</option>
+                                    <option value="light">Claro</option>
+                                    <option value="dark">Oscuro</option>
+                                </select>
                                 <p id="ucProfileStatus" role="status" class="uc-sub"></p>
                             </section>
                             <!-- ESTADÍSTICAS DEL USUARIO -->
-            <section>
+                            <section>
 
-                <div class="mb-4">
-                    <h2 class="text-lg font-extrabold text-slate-800">
-                        Mi actividad
-                    </h2>
+                                <div class="mb-4">
+                                    <h2 class="text-lg font-extrabold text-slate-800">
+                                        Mi actividad
+                                    </h2>
 
-                    <p class="text-xs text-slate-500 mt-1">
-                        Tu participación dentro de UNSA Conecta
-                    </p>
-                </div>
+                                    <p class="text-xs text-slate-500 mt-1">
+                                        Tu participación dentro de UNSA Conecta
+                                    </p>
+                                </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
 
-                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                        <div class="w-10 h-10 rounded-xl bg-red-50 text-unsa-maroon flex items-center justify-center mb-3">
-                            <i class="fa-solid fa-newspaper"></i>
+                                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                                        <div
+                                            class="w-10 h-10 rounded-xl bg-red-50 text-unsa-maroon flex items-center justify-center mb-3">
+                                            <i class="fa-solid fa-newspaper"></i>
+                                        </div>
+
+                                        <p id="profilePostsCount" class="text-2xl font-extrabold text-slate-800">—</p>
+
+                                        <p class="text-xs text-slate-500 mt-1">
+                                            Publicaciones
+                                        </p>
+                                    </div>
+
+                                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                                        <div
+                                            class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3">
+                                            <i class="fa-solid fa-map-pin"></i>
+                                        </div>
+
+                                        <p id="profileHuecosCreatedCount"
+                                            class="text-2xl font-extrabold text-slate-800">—</p>
+
+                                        <p class="text-xs text-slate-500 mt-1">
+                                            Puntos Hueco creados
+                                        </p>
+                                    </div>
+
+                                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                                        <div
+                                            class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
+                                            <i class="fa-solid fa-people-group"></i>
+                                        </div>
+
+                                        <p id="profileHuecosJoinedCount" class="text-2xl font-extrabold text-slate-800">
+                                            —</p>
+
+                                        <p class="text-xs text-slate-500 mt-1">
+                                            Actividades en las que participas
+                                        </p>
+                                    </div>
+
+                                </div>
+
+                                <p class="text-[11px] text-slate-400 mt-3">
+                                    Resumen de tus publicaciones y participación en las actividades de UNSA Conecta.
+                                </p>
+
+                            </section>
+
+
+
+                            <!-- HISTORIAL DE ACTIVIDAD -->
+                            <section
+                                class="uc-profile-history bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+
+                                <!-- ENCABEZADO -->
+                                <div class="p-5 border-b border-slate-100">
+                                    <h2 class="font-extrabold text-slate-800">
+                                        <i class="fa-solid fa-clock-rotate-left text-unsa-maroon mr-2"></i>
+                                        Historial de actividad
+                                    </h2>
+
+                                    <p class="text-xs text-slate-500 mt-1">
+                                        Consulta tus publicaciones y participaciones.
+                                    </p>
+                                </div>
+
+                                <!-- ESTADO VACÍO -->
+                                <div id="activityEmptyState" class="py-12 px-6 text-center">
+
+                                    <div
+                                        class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-4">
+                                        <i class="fa-solid fa-chart-line text-2xl text-slate-400"></i>
+                                    </div>
+
+                                    <h3 class="font-bold text-slate-700">
+                                        Tu actividad aparecerá aquí
+                                    </h3>
+
+                                    <p class="text-sm text-slate-400 mt-2 max-w-sm mx-auto">
+                                        Aquí podrás consultar tus objetos perdidos,
+                                        publicaciones, tutorías y actividades de Punto Hueco.
+                                    </p>
+
+                                </div>
+
+                                <!-- LISTA DE ACTIVIDADES -->
+                                <div id="activityTimeline" class="hidden divide-y divide-slate-100">
+                                </div>
+
+                            </section>
+
+
+
+                            <!-- CERRAR SESIÓN -->
+                            <!-- CERRAR SESIÓN -->
+
+                            <div class="uc-profile-session">
+
+                                <div>
+
+                                    <h3>Sesión actual</h3>
+
+                                    <p>
+                                        Cierra tu sesión cuando termines
+                                        de usar la plataforma.
+                                    </p>
+
+                                </div>
+
+                                <button type="button" id="logoutBtn" onclick="handleLogout()" class="uc-logout-btn">
+
+                                    <i class="fa-solid fa-right-from-bracket"></i>
+                                    Cerrar sesión
+
+                                </button>
+
+                            </div>
+                        </div> <!-- FIN DEL PANEL DE PERFIL -->
+                        <div id="messagesEmpty" class="uc-messages-empty">
+
+                            <div class="uc-messages-empty-icon">
+                                <i class="fa-regular fa-comments"></i>
+                            </div>
+
+                            <h2>Tus conversaciones empiezan aquí</h2>
+
+                            <p>
+                                Selecciona una conversación o busca a otro estudiante
+                                para comenzar a comunicarte dentro de UNSA Conecta.
+                            </p>
+
+                            <p class="text-xs mt-6">
+                                <i class="fa-solid fa-shield-halved text-unsa-maroon"></i>
+                                Solo los participantes pueden acceder a sus conversaciones.
+                            </p>
+
                         </div>
+                        <!-- PANEL DE CONVERSACION -->
+                        <section id="chatPanel"
+                            class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
 
-                        <p id="profilePostsCount"
-                            class="text-2xl font-extrabold text-slate-800">—</p>
+                            <!-- ENCABEZADO -->
+                            <header class="p-5 border-b border-slate-100 flex items-center gap-3">
 
-                        <p class="text-xs text-slate-500 mt-1">
-                            Publicaciones
-                        </p>
-                    </div>
+                                <button type="button" id="backToProfile"
+                                    class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
 
-                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                        <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3">
-                            <i class="fa-solid fa-map-pin"></i>
-                        </div>
+                                    <i class="fa-solid fa-arrow-left"></i>
 
-                        <p id="profileHuecosCreatedCount"
-                            class="text-2xl font-extrabold text-slate-800">—</p>
+                                </button>
 
-                        <p class="text-xs text-slate-500 mt-1">
-                            Puntos Hueco creados
-                        </p>
-                    </div>
+                                <div
+                                    class="w-11 h-11 shrink-0 rounded-full bg-red-100 text-unsa-maroon flex items-center justify-center font-bold">
 
-                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
-                            <i class="fa-solid fa-people-group"></i>
-                        </div>
+                                    <span id="chatAvatar">U</span>
 
-                        <p id="profileHuecosJoinedCount"
-                            class="text-2xl font-extrabold text-slate-800">—</p>
+                                </div>
 
-                        <p class="text-xs text-slate-500 mt-1">
-                            Actividades en las que participas
-                        </p>
-                    </div>
+                                <div class="min-w-0 flex-1">
 
-                </div>
+                                    <h2 id="chatTitle" class="font-extrabold text-slate-800 truncate">
+                                        Conversación
+                                    </h2>
 
-                <p class="text-[11px] text-slate-400 mt-3">
-    Resumen de tus publicaciones y participación en las actividades de UNSA Conecta.
-</p>
+                                    <p id="chatSubtitle" class="text-xs text-slate-400">
+                                        Mensajes privados
+                                    </p>
 
-            </section>
+                                </div>
 
+                                <button id="ucChatMembers" type="button" class="uc-secondary"
+                                    hidden>Integrantes</button>
+                                <span id="chatTypeBadge" class="text-xs text-emerald-600 font-semibold">
 
-            
-<!-- HISTORIAL DE ACTIVIDAD -->
-<section class="uc-profile-history bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                                    Privado
 
-    <!-- ENCABEZADO -->
-    <div class="p-5 border-b border-slate-100">
-        <h2 class="font-extrabold text-slate-800">
-            <i class="fa-solid fa-clock-rotate-left text-unsa-maroon mr-2"></i>
-            Historial de actividad
-        </h2>
+                                </span>
 
-        <p class="text-xs text-slate-500 mt-1">
-            Consulta tus publicaciones y participaciones.
-        </p>
-    </div>
+                            </header>
+                            <!-- MENSAJES -->
+                            <div id="chatMessages"
+                                class="h-[55vh] min-h-[320px] max-h-[620px] overflow-y-auto p-5 bg-slate-50 space-y-4"
+                                role="log" aria-live="polite" aria-label="Mensajes de la conversación">
 
-    <!-- ESTADO VACÍO -->
-    <div id="activityEmptyState"
-        class="py-12 px-6 text-center">
+                                <div class="flex flex-col items-center justify-center h-full text-center">
 
-        <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-4">
-            <i class="fa-solid fa-chart-line text-2xl text-slate-400"></i>
-        </div>
+                                    <i class="fa-regular fa-comments text-4xl text-slate-300"></i>
 
-        <h3 class="font-bold text-slate-700">
-            Tu actividad aparecerá aquí
-        </h3>
+                                    <p class="text-sm text-slate-500 mt-3">
+                                        Inicia una conversación.
+                                    </p>
 
-        <p class="text-sm text-slate-400 mt-2 max-w-sm mx-auto">
-            Aquí podrás consultar tus objetos perdidos,
-            publicaciones, tutorías y actividades de Punto Hueco.
-        </p>
+                                </div>
 
-    </div>
+                            </div>
 
-    <!-- LISTA DE ACTIVIDADES -->
-    <div id="activityTimeline"
-        class="hidden divide-y divide-slate-100">
-    </div>
 
-</section>
+                            <!-- ESTADO DEL CHAT -->
+                            <div id="chatStatus" class="px-5 pt-2 text-xs text-slate-400" aria-live="polite">
+                            </div>
 
 
+                            <!-- ESCRIBIR MENSAJE -->
+                            <form id="chatForm" class="p-4 border-t border-slate-100 flex items-end gap-3">
 
-            <!-- CERRAR SESIÓN -->
-            <!-- CERRAR SESIÓN -->
+                                <textarea id="chatMessageInput" maxlength="2000" rows="2" required
+                                    placeholder="Escribe un mensaje..."
+                                    class="flex-1 resize-none rounded-xl border border-slate-200 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-unsa-gold"></textarea>
 
-<div class="uc-profile-session">
+                                <button type="submit" id="chatSendButton"
+                                    class="h-11 px-5 rounded-xl bg-unsa-maroon hover:bg-unsa-bright text-white font-bold text-sm transition-colors">
 
-    <div>
+                                    <i class="fa-solid fa-paper-plane mr-1"></i>
+                                    Enviar
 
-        <h3>Sesión actual</h3>
+                                </button>
 
-        <p>
-            Cierra tu sesión cuando termines
-            de usar la plataforma.
-        </p>
+                            </form>
 
-    </div>
+                        </section> <!-- FIN CHAT -->
 
-    <button type="button"
-        id="logoutBtn"
-        onclick="handleLogout()"
-        class="uc-logout-btn">
+                    </div> <!-- FIN PANEL DERECHO -->
 
-        <i class="fa-solid fa-right-from-bracket"></i>
-        Cerrar sesión
+                </div> <!-- FIN UC-ACCOUNT-GRID -->
 
-    </button>
-
-</div>
-</div> <!-- FIN DEL PANEL DE PERFIL -->
-<div id="messagesEmpty" class="uc-messages-empty">
-
-    <div class="uc-messages-empty-icon">
-        <i class="fa-regular fa-comments"></i>
-    </div>
-
-    <h2>Tus conversaciones empiezan aquí</h2>
-
-    <p>
-        Selecciona una conversación o busca a otro estudiante
-        para comenzar a comunicarte dentro de UNSA Conecta.
-    </p>
-
-    <p class="text-xs mt-6">
-        <i class="fa-solid fa-shield-halved text-unsa-maroon"></i>
-        Solo los participantes pueden acceder a sus conversaciones.
-    </p>
-
-</div>
-<!-- PANEL DE CONVERSACION -->
-<section id="chatPanel"
-    class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-
-    <!-- ENCABEZADO -->
-    <header class="p-5 border-b border-slate-100 flex items-center gap-3">
-
-        <button
-            type="button"
-            id="backToProfile"
-            class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
-
-            <i class="fa-solid fa-arrow-left"></i>
-
-        </button>
-
-        <div class="w-11 h-11 shrink-0 rounded-full bg-red-100 text-unsa-maroon flex items-center justify-center font-bold">
-
-            <span id="chatAvatar">U</span>
-
-        </div>
-
-        <div class="min-w-0 flex-1">
-
-            <h2 id="chatTitle"
-                class="font-extrabold text-slate-800 truncate">
-                Conversación
-            </h2>
-
-            <p id="chatSubtitle"
-                class="text-xs text-slate-400">
-                Mensajes privados
-            </p>
-
-        </div>
-
-        <button id="ucChatMembers" type="button" class="uc-secondary" hidden>Integrantes</button>
-                                <span id="chatTypeBadge"
-    class="text-xs text-emerald-600 font-semibold">
-
-    Privado
-
-</span>
-
-</header>
-    <!-- MENSAJES -->
-    <div id="chatMessages"
-        class="h-[55vh] min-h-[320px] max-h-[620px] overflow-y-auto p-5 bg-slate-50 space-y-4"
-        role="log"
-        aria-live="polite"
-        aria-label="Mensajes de la conversación">
-
-        <div class="flex flex-col items-center justify-center h-full text-center">
-
-            <i class="fa-regular fa-comments text-4xl text-slate-300"></i>
-
-            <p class="text-sm text-slate-500 mt-3">
-                Inicia una conversación.
-            </p>
-
-        </div>
-
-    </div>
-
-
-    <!-- ESTADO DEL CHAT -->
-    <div id="chatStatus"
-        class="px-5 pt-2 text-xs text-slate-400"
-        aria-live="polite">
-    </div>
-
-
-    <!-- ESCRIBIR MENSAJE -->
-    <form id="chatForm"
-        class="p-4 border-t border-slate-100 flex items-end gap-3">
-
-        <textarea
-            id="chatMessageInput"
-            maxlength="2000"
-            rows="2"
-            required
-            placeholder="Escribe un mensaje..."
-            class="flex-1 resize-none rounded-xl border border-slate-200 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-unsa-gold"
-        ></textarea>
-
-        <button
-            type="submit"
-            id="chatSendButton"
-            class="h-11 px-5 rounded-xl bg-unsa-maroon hover:bg-unsa-bright text-white font-bold text-sm transition-colors">
-
-            <i class="fa-solid fa-paper-plane mr-1"></i>
-            Enviar
-
-        </button>
-
-            </form>
-
-    </section> <!-- FIN CHAT -->
-
-            </div> <!-- FIN PANEL DERECHO -->
-
-        </div> <!-- FIN UC-ACCOUNT-GRID -->
-
-    </div> <!-- FIN PROFILECARD -->
+            </div> <!-- FIN PROFILECARD -->
 
         </section> <!-- FIN TAB CUENTA -->
     </main>
 
-    <dialog id="ucMemberDialog" class="uc-native-dialog"><h2>Integrantes del chat</h2><ul id="ucMemberList"></ul><form method="dialog"><button class="uc-secondary">Cerrar</button></form></dialog>
+    <dialog id="ucMemberDialog" class="uc-native-dialog">
+        <h2>Integrantes del chat</h2>
+        <ul id="ucMemberList"></ul>
+        <form method="dialog"><button class="uc-secondary">Cerrar</button></form>
+    </dialog>
     <div id="layout-bottom"></div>
 
     <script src="pub/js/layout.js"></script>
