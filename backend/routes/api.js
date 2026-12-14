@@ -1118,13 +1118,13 @@ async function tutorAprobado(uid) {
 router.get('/asesorias', requireAuth, h(async (req, res) => {
     const uid = req.session.userId;
     const tutor = await tutorAprobado(uid);
-    let q = supabase.from('asesorias').select('id,usuario_id,curso_tema,nombre_facultad,detalles,estado').limit(200);
+    let q = supabase.from('asesorias').select('id,usuario_id,curso_tema,nombre_facultad,detalles,estado,creado_en,atendida_en,atendida_por').order('creado_en', { ascending: false }).limit(200);
     q = tutor ? q.or(`estado.eq.aprobado,usuario_id.eq.${uid}`) : q.eq('usuario_id', uid);
     const { data, error } = await q;
     if (error) throw error;
     const normalize = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     const courses = tutor ? String(tutor.cursos || '').split(',').map(normalize).filter(Boolean) : [];
-    res.json({ esTutor: !!tutor, limite: 200, solicitudes: (data || []).map(r => ({ id: r.id, course: r.curso_tema, details: r.detalles, studentInfo: r.usuario_id === uid ? r.nombre_facultad : undefined, mine: r.usuario_id === uid, estado: r.estado, compatible: courses.some(c => normalize(r.curso_tema).includes(c) || (normalize(r.curso_tema).length > 2 && c.includes(normalize(r.curso_tema)))) })) });
+    res.json({ esTutor: !!tutor, limite: 200, solicitudes: (data || []).map(r => ({ id: r.id, course: r.curso_tema, details: r.detalles, studentInfo: r.usuario_id === uid ? r.nombre_facultad : undefined, mine: r.usuario_id === uid, estado: r.estado, atendida: !!r.atendida_en, atendidaPorMi: r.atendida_por === uid, compatible: courses.some(c => normalize(r.curso_tema).includes(c) || (normalize(r.curso_tema).length > 2 && c.includes(normalize(r.curso_tema)))) })) });
 }));
 
 router.post('/asesorias/:id/contactar', requireAuth, h(async (req, res) => {
@@ -1138,6 +1138,40 @@ router.post('/asesorias/:id/contactar', requireAuth, h(async (req, res) => {
     if (e) throw e;
     res.json({ conversacionId });
 }));
+// Marcar (o deshacer) una solicitud como atendida; solo tutores aprobados
+router.post('/asesorias/:id/atender', requireAuth, h(async (req, res) => {
+    const uid = req.session.userId, id = req.params.id;
+    if (!UUID_RE.test(id)) return bad(res, 'ID no válido.');
+    if (!await tutorAprobado(uid)) return res.status(403).json({ error: 'Solo tutores aprobados.' });
+    const deshacer = req.body?.atendida === false;
+    let q = supabase.from('asesorias')
+        .update(deshacer ? { atendida_en: null, atendida_por: null } : { atendida_en: new Date().toISOString(), atendida_por: uid })
+        .eq('id', id).eq('estado', 'aprobado').neq('usuario_id', uid);
+    q = deshacer ? q.eq('atendida_por', uid) : q.is('atendida_en', null);
+    const { data, error } = await q.select('id').maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(409).json({ error: 'La solicitud ya fue atendida o no está disponible.' });
+    res.json({ ok: true });
+}));
+
+// Métricas del trabajo de tutoría: pendientes, atendidas, tiempo medio de atención y atendidas por mes
+router.get('/tutorias/metricas', requireAuth, h(async (req, res) => {
+    const uid = req.session.userId, LIMA = 5 * 3600000;
+    const { data, error } = await supabase.from('asesorias').select('creado_en,atendida_en,atendida_por').eq('estado', 'aprobado').limit(5000);
+    if (error) throw error;
+    const atendidas = data.filter(r => r.atendida_en);
+    const mias = atendidas.filter(r => r.atendida_por === uid);
+    const media = a => a.length ? Math.round(a.reduce((t, r) => t + Math.max(0, Date.parse(r.atendida_en) - Date.parse(r.creado_en)), 0) / a.length / 360000) / 10 : null; // horas, 1 decimal
+    const hoy = new Date(Date.now() - LIMA);
+    const meses = Array.from({ length: 6 }, (_, i) => {
+        const d = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth() - 5 + i, 1));
+        const k = d.toISOString().slice(0, 7);
+        return { mes: d.toLocaleDateString('es-PE', { month: 'short', timeZone: 'UTC' }), cantidad: atendidas.filter(r => new Date(Date.parse(r.atendida_en) - LIMA).toISOString().slice(0, 7) === k).length };
+    });
+    res.set('Cache-Control', 'no-store');
+    res.json({ pendientes: data.length - atendidas.length, atendidas: atendidas.length, mias: mias.length, horasMedia: media(atendidas), horasMediaMias: media(mias), meses });
+}));
+
 router.post('/asesorias', requireAuth, h(async (req, res) => {
     const b = req.body || {};
     const row = {
