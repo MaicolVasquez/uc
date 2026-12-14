@@ -8,7 +8,7 @@ const NAV_ITEMS = [
     { id: 'announcements', href: 'notificaciones.html', icon: 'fa-bullhorn', label: 'Notificaciones', mobile: 'Notificaciones', footer: 'Avisos' },
     { id: 'tutoring', href: 'tutorias.html', icon: 'fa-graduation-cap', label: 'Tutorías', mobile: 'Tutorías', footer: 'Tutorías' },
     { id: 'huecos', href: 'punto-hueco.html', icon: 'fa-mug-hot', label: 'Punto Hueco', mobile: 'Punto Hueco', footer: 'Punto Hueco' }
-];const PROTECTED_PAGE = document.body.dataset.page;
+]; const PROTECTED_PAGE = document.body.dataset.page;
 
 if (PROTECTED_PAGE && PROTECTED_PAGE !== 'cuenta') {
     document.body.classList.add('uc-auth-pending');
@@ -47,12 +47,12 @@ function buildLayout() {
       <a class="uc-brand" href="home.html"><span class="uc-mark">U</span><span>UNSA<span class="uc-brand-sub">CONECTA</span></span></a>
       <p class="uc-side-label">ESPACIO ESTUDIANTIL</p>
       <nav>${desktopNav}<a class="nav-btn ${current === 'cuenta' &&
-(
-    new URLSearchParams(location.search).has('mensajes') ||
-    new URLSearchParams(location.search).has('chat')
-) ? 'bg-white/20 text-white font-bold' : ''}" href="cuenta.html?mensajes=1"><i class="fa-regular fa-comments"></i> Mensajes</a><a class="nav-btn ${current === 'cuenta' &&
-!new URLSearchParams(location.search).has('mensajes') &&
-!new URLSearchParams(location.search).has('chat') ? 'bg-white/20 text-white font-bold' : ''}" href="cuenta.html"><i class="fa-regular fa-user"></i> Mi perfil</a></nav>
+            (
+                new URLSearchParams(location.search).has('mensajes') ||
+                new URLSearchParams(location.search).has('chat')
+            ) ? 'bg-white/20 text-white font-bold' : ''}" href="cuenta.html?mensajes=1"><i class="fa-regular fa-comments"></i> Mensajes</a><a class="nav-btn ${current === 'cuenta' &&
+                !new URLSearchParams(location.search).has('mensajes') &&
+                !new URLSearchParams(location.search).has('chat') ? 'bg-white/20 text-white font-bold' : ''}" href="cuenta.html"><i class="fa-regular fa-user"></i> Mi perfil</a></nav>
       <a class="uc-primary uc-side-action" href="dashboard.html#publicar">
     <i class="fa-solid fa-plus"></i> Nueva publicación
 </a>
@@ -436,7 +436,7 @@ async function bellOpenItem(id) {
         await bellFetch('/api/mis-notificaciones/' + encodeURIComponent(id) + '/leer', 'POST');
     }
     // Solo se navega a páginas internas (ej. cuenta.html?chat=...)
-    if (it.enlace && /^[\w.\-]+\.html(\?[\w=&%\-]*)?$/.test(it.enlace)) {
+    if (it.enlace && /^[\w.\-]+\.html(\?[\w=&%\-]*)?(#[\w\-]+)?$/.test(it.enlace)) {
         window.location.href = it.enlace;
     } else {
         bellRefresh();
