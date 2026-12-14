@@ -298,13 +298,25 @@ router.get('/estadisticas', h(async (req, res) => {
         countRows(approved('asesorias'))
     ]);
     const today = new Date(Date.now() - 5 * 3600000);
+    const activo = () => objects().eq('estado_resolucion', 'ACTIVO');
+    const [perdidosActivos, encontradosActivos] = await Promise.all([
+        countRows(activo().gt('expira_en', now).eq('tipo', 'PERDIDO')),
+        countRows(activo().gt('expira_en', now).eq('tipo', 'ENCONTRADO'))
+    ]);
+    // Por mes (hora de Lima): reportados y encontrados por fecha de publicación; archivados por fecha de vencimiento
     const meses = await Promise.all(Array.from({ length: 6 }, async (_, i) => {
         const start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 5 + i, 1, 5));
         const end = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 4 + i, 1, 5));
-        return { mes: start.toLocaleDateString('es-PE', { month: 'short', timeZone: 'America/Lima' }), cantidad: await countRows(objects().gte('creado_en', start.toISOString()).lt('creado_en', end.toISOString())) };
+        const rango = (q, col) => q.gte(col, start.toISOString()).lt(col, end.toISOString());
+        const [p, e, a] = await Promise.all([
+            countRows(rango(objects().eq('tipo', 'PERDIDO'), 'creado_en')),
+            countRows(rango(objects().eq('tipo', 'ENCONTRADO'), 'creado_en')),
+            countRows(rango(activo(), 'expira_en').lte('expira_en', now))
+        ]);
+        return { mes: start.toLocaleDateString('es-PE', { month: 'short', timeZone: 'America/Lima' }), perdidos: p, encontrados: e, archivados: a, cantidad: p + e };
     }));
     res.set('Cache-Control', 'public, max-age=15, s-maxage=30');
-    res.json({ usuarios, perdidos, encontrados, archivados, resueltos, activos, actividades, tutores, asesorias, meses, actualizadoEn: now });
+    res.json({ usuarios, perdidos, encontrados, archivados, resueltos, activos, actividades, tutores, asesorias, desglose: { perdidosActivos, encontradosActivos }, meses, actualizadoEn: now });
 }));
 
 router.patch('/perfil/nombre', requireAuth, h(async (req, res) => {
