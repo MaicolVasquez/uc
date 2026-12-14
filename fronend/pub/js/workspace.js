@@ -87,7 +87,53 @@
     function icsEscape(v) { return String(v || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;'); }
     function icsDate(d) { return new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); }
     function calendar(event) { const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//UNSA Conecta//Agenda//ES', 'BEGIN:VEVENT', `UID:${event.id}@unsaconecta.local`, `DTSTAMP:${icsDate(Date.now())}`, `DTSTART:${icsDate(event.startAt)}`, `DTEND:${icsDate(event.endAt)}`, `SUMMARY:${icsEscape(event.title)}`, `LOCATION:${icsEscape(event.location)}`, 'END:VEVENT', 'END:VCALENDAR']; const url = URL.createObjectURL(new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' })); const a = el('a'); a.href = url; a.download = 'unsa-conecta-actividad.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
-    async function agenda() { const box = $('ucAgendaList'); if (!box) return; try { const events = await request('/huecos'); const future = events.filter(e => (e.mine || e.joinedByMe) && e.startAt && e.endAt && Date.parse(e.endAt) > Date.now()).sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt)); box.replaceChildren(); if (!future.length) box.append(el('p', 'No tienes actividades con fecha programada.', 'uc-sub')); for (const e of future) { const row = el('div', null, 'uc-review-item'); row.append(el('strong', e.title), el('p', new Date(e.startAt).toLocaleString('es-PE', { timeZone: 'America/Lima' }) + ' · ' + e.location, 'uc-sub')); const b = el('button', 'Exportar al calendario (.ics)', 'uc-secondary'); b.onclick = () => calendar(e); row.append(b); box.append(row); } } catch (e) { box.textContent = 'No se pudo cargar tu agenda.'; } }
+    // Google Calendar: OAuth en el navegador (Google Identity Services); no se guarda ningún token
+    const gcal = (() => {
+        const SCOPE = 'https://www.googleapis.com/auth/calendar.events', TZ = 'America/Lima';
+        let clientId, token, expira = 0, lista;
+        const cargar = () => lista ||= (async () => {
+            clientId = (await request('/google')).clientId; if (!clientId) return false;
+            await new Promise((ok, no) => { const sc = el('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = ok; sc.onerror = () => no(Error('No se pudo cargar Google.')); document.head.append(sc); });
+            return true;
+        })().catch(() => false);
+        const acceso = () => new Promise((ok, no) => {
+            if (token && Date.now() < expira) return ok(token);
+            google.accounts.oauth2.initTokenClient({
+                client_id: clientId, scope: SCOPE,
+                callback: r => { if (r.error) return no(Error('No se autorizó el acceso a Google Calendar.')); token = r.access_token; expira = Date.now() + (r.expires_in - 60) * 1000; ok(token); },
+                error_callback: () => no(Error('Se cerró la ventana de Google.'))
+            }).requestAccessToken();
+        });
+        // id fijo por actividad: si ya se añadió, Google responde 409 y no se duplica
+        async function insertar(tk, e) {
+            const hora = d => ({ dateTime: new Date(d).toISOString(), timeZone: TZ });
+            const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+                method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: 'unsa' + String(e.id).replace(/[^0-9a-f]/gi, '').toLowerCase(), summary: e.title, location: e.location, description: e.desc || 'Actividad de UNSA Conecta', start: hora(e.startAt), end: hora(e.endAt), reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 30 }] } })
+            });
+            if (res.ok) return true; if (res.status === 409) return false;
+            if (res.status === 401) token = null;
+            throw Error(res.status === 401 ? 'La sesión de Google caducó; inténtalo de nuevo.' : res.status === 403 ? 'Google Calendar rechazó la solicitud (permisos o API sin habilitar).' : `Error de Google Calendar (${res.status}).`);
+        }
+        async function agregar(eventos) { const tk = await acceso(); let ok = 0, dup = 0; for (const e of eventos) (await insertar(tk, e)) ? ok++ : dup++; return { ok, dup }; }
+        return { cargar, agregar };
+    })();
+    async function agenda() {
+        const box = $('ucAgendaList'); if (!box) return;
+        try {
+            const events = await request('/huecos'); const future = events.filter(e => (e.mine || e.joinedByMe) && e.startAt && e.endAt && Date.parse(e.endAt) > Date.now()).sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt)); box.replaceChildren();
+            if (!future.length) box.append(el('p', 'No tienes actividades con fecha programada.', 'uc-sub'));
+            const hayGoogle = future.length > 0 && await gcal.cargar(); const estado = el('p', null, 'uc-sub'); estado.setAttribute('role', 'status');
+            const enviar = async (eventos, btn) => { btn.disabled = true; estado.textContent = 'Conectando con Google Calendar…'; try { const { ok, dup } = await gcal.agregar(eventos); estado.textContent = `${ok} añadida(s) a tu Google Calendar` + (dup ? ` · ${dup} ya estaba(n)` : '') + '.'; } catch (e) { estado.textContent = e.message; } finally { btn.disabled = false; } };
+            if (hayGoogle) { box.append(estado); if (future.length > 1) { const all = el('button', 'Añadir todas a Google Calendar', 'uc-primary'); all.type = 'button'; all.onclick = () => enviar(future, all); box.append(all); } }
+            for (const e of future) {
+                const row = el('div', null, 'uc-review-item'); row.append(el('strong', e.title), el('p', new Date(e.startAt).toLocaleString('es-PE', { timeZone: 'America/Lima' }) + ' · ' + e.location, 'uc-sub'));
+                const b = el('button', 'Exportar al calendario (.ics)', 'uc-secondary'); b.type = 'button'; b.onclick = () => calendar(e); row.append(b);
+                if (hayGoogle) { const g = el('button', 'Añadir a Google Calendar', 'uc-primary'); g.type = 'button'; g.onclick = () => enviar([e], g); row.append(g); }
+                box.append(row);
+            }
+        } catch (e) { box.textContent = 'No se pudo cargar tu agenda.'; }
+    }
     async function init() {
         const resumen = stats(); if (typeof sessionReady === 'undefined') return; user = await sessionReady; if (!user) return; if (document.body.dataset.page === 'cuenta' && new URLSearchParams(location.search).has('next') && typeof obtenerDestinoLogin === 'function') { const target = obtenerDestinoLogin(); if (target !== location.pathname.split('/').pop() + location.search) location.replace(target); return; } settings(); const tabs = document.querySelector('#ucTutorRequests .uc-tabset'); if (tabs && !$('ucTutorDone')) { const b = el('button', 'Atendidas por mí'); b.id = 'ucTutorDone'; b.type = 'button'; b.setAttribute('aria-pressed', 'false'); tabs.append(b); } for (const [id, filter] of [['ucTutorAll', 'all'], ['ucTutorCompatible', 'compatible'], ['ucTutorMine', 'mine'], ['ucTutorUnread', 'unread'], ['ucTutorDone', 'done']]) if ($(id)) $(id).onclick = () => { tutorFilter = filter; for (const b of document.querySelectorAll('#ucTutorRequests .uc-tabset button')) b.setAttribute('aria-pressed', String(b.id === id)); renderTutor(); };
         if (puedeModerar()) { const nav = document.querySelector('.uc-sidebar nav'); if (nav) { const a = el('a', 'Moderación', 'nav-btn'); a.id = 'ucModerationLink'; a.href = 'dashboard.html#ucModeration'; nav.append(a); } const mobile = $('mobileMenu'); if (mobile) { const a = el('a', 'Moderación', 'w-full px-3 py-2.5'); a.href = 'dashboard.html#ucModeration'; mobile.append(a); } } await Promise.allSettled([resumen, refreshObjects(), tutorRequests(), moderation(), agenda()]); if (location.hash === '#ucModeration') $('ucModeration')?.scrollIntoView(); window.addEventListener('storage', renderNav); setInterval(() => { if (!document.hidden) { refreshObjects(); if (!$('ucTutorList')?.querySelector('details[open]')) tutorRequests(); if (puedeModerar() && !$('ucModerationList')?.querySelector('details[open]')) moderation(); } }, 60000);
